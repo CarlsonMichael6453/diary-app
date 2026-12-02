@@ -7,12 +7,12 @@ import { PalMemory } from '@/src/components/PalMemory';
 import { getBuddy } from '@/src/buddies/catalog';
 import { Paper } from '@/src/components/Paper';
 import { Screen } from '@/src/components/Screen';
-import { CoinPill } from '@/src/components/ui';
+import { CoinPill, SampleChip } from '@/src/components/ui';
 import { BrowseFilter, NoMatch } from '@/src/components/BrowseFilter';
 import { VoiceMark } from '@/src/components/VoiceChip';
 import { getMood } from '@/src/data/moods';
 import { promptForDate } from '@/src/data/prompts';
-import { formatPretty, todayKey } from '@/src/logic/dates';
+import { formatListDate, formatPretty, todayKey } from '@/src/logic/dates';
 import { backupIsDue, entryBookId, memoriesOnThisDay } from '@/src/logic/memories';
 import { birthdayFrom, seasonArrivals, shopToday } from '@/src/logic/seasons';
 import { inQuietHours, pickSaying } from '@/src/logic/sayings';
@@ -148,7 +148,16 @@ export default function DiaryHome() {
         </View>
       ) : null}
 
-      <Pressable onPress={() => router.push(`/entry/new?date=${today}` as Href)} style={{ marginTop: 16 }}>
+      <Pressable
+        onPress={() => {
+          // "Open today's page" means the page that already exists: open the
+          // most recent one for today instead of silently starting a new
+          // blank page. Only start a page when today has none yet.
+          if (todayEntries[0]) router.push(`/entry/${todayEntries[0].id}` as Href);
+          else router.push(`/entry/new?date=${today}` as Href);
+        }}
+        style={{ marginTop: 16 }}
+      >
         <Paper>
           <View style={{ padding: 18, paddingLeft: 28, gap: 8 }}>
             <Text style={{ color: theme.colors.paperSoft, fontFamily: theme.body }}>{formatPretty(today)}</Text>
@@ -158,10 +167,15 @@ export default function DiaryHome() {
                 <Text style={{ color: theme.colors.paperInk, fontFamily: theme.body, fontSize: 16, lineHeight: 24 }}>{prompt}</Text>
               </>
             ) : null}
-            <Text style={{ color: theme.colors.accent, fontFamily: theme.body, marginTop: 6 }}>{wroteToday ? 'Write another page' : 'Open today’s page'}</Text>
+            <Text style={{ color: theme.colors.accent, fontFamily: theme.body, marginTop: 6 }}>Open today’s page</Text>
           </View>
         </Paper>
       </Pressable>
+      {wroteToday ? (
+        <Pressable onPress={() => router.push(`/entry/new?date=${today}` as Href)} style={{ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 4 }}>
+          <Text style={{ color: theme.colors.accent, fontFamily: theme.body }}>Write another page</Text>
+        </Pressable>
+      ) : null}
 
       <View style={{ marginTop: 18, gap: 8 }}>
         <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 24 }}>Pages</Text>
@@ -176,7 +190,7 @@ export default function DiaryHome() {
         <View style={{ marginTop: 18, gap: 10 }}>
           <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 24 }}>Written today</Text>
           {todayShown.map((entry) => (
-            <EntryRow key={entry.id} id={entry.id} title={entry.title} body={entry.body} mood={entry.mood} date={entry.date} tags={entry.tags} voice={Boolean(entry.voiceNote)} pageLabel={pageOrdinalLabel(visible, entry)} />
+            <EntryRow key={entry.id} id={entry.id} title={entry.title} body={entry.body} mood={entry.mood} date={entry.date} tags={entry.tags} voice={Boolean(entry.voiceNote)} sample={Boolean(entry.sample)} pageLabel={pageOrdinalLabel(visible, entry)} />
           ))}
         </View>
       ) : null}
@@ -188,7 +202,7 @@ export default function DiaryHome() {
           <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>Nothing earlier yet. The book starts whenever you do.</Text>
         ) : (
           earlier.map((entry) => (
-            <EntryRow key={entry.id} id={entry.id} title={entry.title} body={entry.body} mood={entry.mood} date={entry.date} tags={entry.tags} voice={Boolean(entry.voiceNote)} pageLabel={pageOrdinalLabel(visible, entry)} />
+            <EntryRow key={entry.id} id={entry.id} title={entry.title} body={entry.body} mood={entry.mood} date={entry.date} tags={entry.tags} voice={Boolean(entry.voiceNote)} sample={Boolean(entry.sample)} pageLabel={pageOrdinalLabel(visible, entry)} />
           ))
         )}
       </View>
@@ -197,18 +211,19 @@ export default function DiaryHome() {
   );
 }
 
-function EntryRow({ id, title, body, mood, date, tags, voice, pageLabel }: { id: string; title: string; body: string; mood: string; date: string; tags?: string[]; voice?: boolean; pageLabel?: string | null }) {
+function EntryRow({ id, title, body, mood, date, tags, voice, sample, pageLabel }: { id: string; title: string; body: string; mood: string; date: string; tags?: string[]; voice?: boolean; sample?: boolean; pageLabel?: string | null }) {
   const theme = useTheme();
   const moodInfo = getMood(mood as 'calm');
   return (
     <Pressable onPress={() => router.push(`/entry/${id}` as Href)}>
       <View style={{ backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 14, borderLeftWidth: 6, borderLeftColor: moodInfo.color }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 12 }}>{formatPretty(date)}{pageLabel ? ` · ${pageLabel}` : ''} · </Text>
+          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 12 }}>{formatListDate(date)}{pageLabel ? ` · ${pageLabel}` : ''} · </Text>
           <Pressable accessibilityLabel={`Filter ${moodInfo.label}`} onPress={() => toggleFilterMood(mood)}>
             <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 12 }}>{moodInfo.emoji} {moodInfo.label}</Text>
           </Pressable>
           {voice ? <VoiceMark /> : null}
+          {sample ? <SampleChip /> : null}
         </View>
         <Text style={{ color: theme.colors.ink, fontFamily: theme.script, fontSize: 24 }} numberOfLines={1}>{title || 'Untitled page'}</Text>
         <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }} numberOfLines={2}>{body}</Text>

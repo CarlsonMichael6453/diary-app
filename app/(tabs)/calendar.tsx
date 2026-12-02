@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Screen } from '@/src/components/Screen';
 import { VoiceMark } from '@/src/components/VoiceChip';
-import { Button } from '@/src/components/ui';
+import { Button, SampleChip } from '@/src/components/ui';
 import { getMood } from '@/src/data/moods';
 import { formatPretty, monthLabel, todayKey } from '@/src/logic/dates';
 import type { DiaryEntry } from '@/src/models/types';
@@ -118,6 +118,11 @@ export default function CalendarScreen() {
               <Pressable key={entry.id} onPress={() => router.push(`/entry/${entry.id}` as Href)}>
                 <Text style={{ color: theme.colors.ink, fontFamily: theme.script, fontSize: 22 }}>{getMood(entry.mood).emoji} {entry.title || 'Untitled page'}{pageOrdinalLabel(entries, entry) ? ` · ${pageOrdinalLabel(entries, entry)}` : ''}{entry.voiceNote ? ' ' : ''}{entry.voiceNote ? <VoiceMark /> : null}</Text>
                 <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }} numberOfLines={2}>{entry.body}</Text>
+                {entry.sample ? (
+                  <View style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+                    <SampleChip />
+                  </View>
+                ) : null}
               </Pressable>
             ))
           )}

@@ -35,7 +35,7 @@ export default function GamesScreen() {
         <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36 }}>Games</Text>
         <CoinPill coins={wallet.coins} />
       </View>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginTop: 4 }}>Writing streak: {streak} day{streak === 1 ? '' : 's'}. Coins buy common and rare stickers. Drops can be rarer.</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginTop: 4 }}>{`Writing streak: ${streak} ${streak === 1 ? 'day' : 'days'}. Coins buy common and rare stickers. Drops can be rarer.`}</Text>
 
       <View style={{ marginTop: 14, backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 14, gap: 8 }}>
         <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 24 }}>Daily visit</Text>

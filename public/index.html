@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="A scrapbook diary for the web, iPhone, and Android." />
+    <style id="expo-reset">
+      /* The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+        background-color: #fff1f4;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* Boot placeholder: painted before the JS bundle runs, so first load
+         shows the diary cover instead of a blank white screen. It applies
+         only while #root is empty; React replaces it on mount. */
+      #root:empty {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      #root:empty::before {
+        content: "Diary";
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 40px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #43303b;
+      }
+      #root:empty::after {
+        content: "Opening your diary…";
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        color: #96707f;
+        animation: diary-boot-pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes diary-boot-pulse {
+        0%,
+        100% {
+          opacity: 0.45;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background-color: #161218;
+        }
+        #root:empty::before {
+          color: #f3dce4;
+        }
+        #root:empty::after {
+          color: #b08d9c;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

@@ -32,6 +32,14 @@ export function formatPretty(dateKey: string): string {
   });
 }
 
+/** List label for a page: the pretty date, with the year added whenever the
+ *  page is not from the reference (current) year — so last year's page reads
+ *  "Tue, Dec 2, 2025" instead of a bare weekday that looks like this year's. */
+export function formatListDate(dateKey: string, referenceKey: string = todayKey()): string {
+  const pretty = formatPretty(dateKey);
+  return dateKey.slice(0, 4) === referenceKey.slice(0, 4) ? pretty : `${pretty}, ${dateKey.slice(0, 4)}`;
+}
+
 export function formatLong(dateKey: string): string {
   return parseKey(dateKey).toLocaleDateString(undefined, {
     weekday: 'long',

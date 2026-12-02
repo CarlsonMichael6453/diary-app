@@ -73,6 +73,17 @@ export function CoinPill({ coins }: { coins: number }) {
   );
 }
 
+/** Small pill that marks a pre-seeded sample page in lists, so sample
+ *  content never reads as the owner's own writing. */
+export function SampleChip() {
+  const theme = useTheme();
+  return (
+    <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: theme.colors.chip }}>
+      <Text style={{ color: theme.colors.chipInk, fontFamily: theme.body, fontSize: 11 }}>Sample</Text>
+    </View>
+  );
+}
+
 export function FieldLabel({ children }: { children: string }) {
   const theme = useTheme();
   return <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 13, marginBottom: 6 }}>{children}</Text>;

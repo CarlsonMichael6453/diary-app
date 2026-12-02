@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, BackHandler, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BuddyView } from '@/src/buddies/BuddyView';
@@ -220,7 +220,16 @@ export default function EntryScreen() {
     setDraft(next);
   }, [draft, existing, params.date, routeId]);
 
-  if (!draft) return null;
+  if (!draft) {
+    // The draft is built in an effect on the first render; show a gentle
+    // loading page instead of a blank white screen in the meantime.
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#FFF1F4', padding: 24 }}>
+        <ActivityIndicator color="#C2557A" />
+        <Text style={{ fontSize: 15, color: '#96707F' }}>Opening the page…</Text>
+      </View>
+    );
+  }
   const entryBook = books.find((book) => book.id === (draft.bookId ?? useDiary.getState().settings.activeBookId)) ?? books[0];
   const pageTheme = applyType(
     resolveEntryLook(entryBook ?? { themeId: bookThemeId }, draft, premium),
@@ -262,6 +271,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
   const [erasing, setErasing] = useState(false);
   const [recentColors, setRecentColors] = useState<string[]>([]);
   const leaving = useRef(false);
+  const deleted = useRef(false);
 
   useEffect(() => {
     holdDrawing(drawingMode);
@@ -373,6 +383,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
   draftRef.current = draft;
 
   useEffect(() => {
+    if (deleted.current) return;
     if (skipFirstSave.current) {
       skipFirstSave.current = false;
       savedSig.current = signature;
@@ -399,6 +410,9 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
 
   useEffect(() => {
     return () => {
+      // A confirmed delete must stay deleted: never flush-save the draft
+      // back into the store on the way out.
+      if (deleted.current) return;
       const latest = draftRef.current;
       const latestSig = JSON.stringify(latest);
       if (latestSig === savedSig.current) return;
@@ -986,8 +1000,14 @@ function updateSticker(next: StickerPlacement) {
           danger
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {
+            // Close the dialog first, mark the page deleted so the
+            // save-on-exit flush cannot resurrect it, then leave via
+            // goBack() — plain router.back() is a no-op on web when
+            // there is no back stack, which left this dialog stuck open.
+            deleted.current = true;
+            setConfirmDelete(false);
             deleteEntry(draft.id);
-            router.back();
+            goBack();
           }}
         />
       ) : null}

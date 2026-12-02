@@ -19,6 +19,7 @@ import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LockOverlay } from '@/src/components/LockScreen';
@@ -79,7 +80,18 @@ export default function RootLayout() {
     if ((loaded || error) && hydrated) SplashScreen.hideAsync();
   }, [loaded, error, hydrated]);
 
-  if ((!loaded && !error) || !hydrated) return null;
+  if ((!loaded && !error) || !hydrated) {
+    // Branded loading state instead of a blank screen while fonts load and
+    // the on-device diary hydrates. Colors mirror the static shell in
+    // app/+html.tsx so the hand-off between the two is seamless.
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#FFF1F4', padding: 24 }}>
+        <Text style={{ fontSize: 36, fontWeight: '700', color: '#43303B' }}>Diary</Text>
+        <ActivityIndicator color="#C2557A" />
+        <Text style={{ fontSize: 15, color: '#96707F' }}>Opening your diary…</Text>
+      </View>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

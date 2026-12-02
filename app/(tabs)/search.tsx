@@ -7,7 +7,8 @@ import { Highlight } from '@/src/components/Highlight';
 import { VoiceMark } from '@/src/components/VoiceChip';
 import { Screen } from '@/src/components/Screen';
 import { getMood } from '@/src/data/moods';
-import { formatPretty } from '@/src/logic/dates';
+import { SampleChip } from '@/src/components/ui';
+import { formatListDate } from '@/src/logic/dates';
 import { useBrowseFilter } from '@/src/logic/browseFilter';
 import { entryMatches, filterIsActive } from '@/src/logic/entryFilter';
 import { pageOrdinalLabel } from '@/src/logic/bookPages';
@@ -66,13 +67,16 @@ export default function SearchScreen() {
         <View style={{ marginTop: 18 }}>{filtering ? <NoMatch /> : <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>No pages mention that yet.</Text>}</View>
       ) : (
         <View style={{ marginTop: 16, gap: 10 }}>
-          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{results.length} {results.length === 1 ? 'page' : 'pages'}</Text>
+          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{`${results.length} ${results.length === 1 ? 'page' : 'pages'}`}</Text>
           {results.map((entry) => {
             const mood = getMood(entry.mood);
             const hay = `${entry.title} ${entry.body}`;
             return (
               <Pressable key={entry.id} onPress={() => router.push(`/entry/${entry.id}` as Href)} style={{ backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 14, borderLeftWidth: 6, borderLeftColor: mood.color }}>
-                <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 12 }}>{formatPretty(entry.date)}{pageOrdinalLabel(inBook, entry) ? ` · ${pageOrdinalLabel(inBook, entry)}` : ''} · {mood.emoji}{entry.voiceNote ? ' ' : ''}{entry.voiceNote ? <VoiceMark /> : null}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 12 }}>{formatListDate(entry.date)}{pageOrdinalLabel(inBook, entry) ? ` · ${pageOrdinalLabel(inBook, entry)}` : ''} · {mood.emoji}{entry.voiceNote ? ' ' : ''}{entry.voiceNote ? <VoiceMark /> : null}</Text>
+                  {entry.sample ? <SampleChip /> : null}
+                </View>
                 <Highlight text={entry.title || 'Untitled page'} query={query} style={{ color: theme.colors.ink, fontFamily: theme.script, fontSize: 24 }} />
                 <Highlight text={snippetAround(hay, query)} query={query} style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginTop: 4 }} />
               </Pressable>

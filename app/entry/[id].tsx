@@ -35,6 +35,7 @@ import { countReviewEntries } from '@/src/logic/review';
 import { writingStreak } from '@/src/logic/streak';
 import { collageSlots, type CollagePreset } from '@/src/logic/collage';
 import { bindPageScroll, holdDrawing, holdPage } from '@/src/logic/pageGesture';
+import { pageScrollAllowed } from '@/src/logic/pageScroll';
 import { PAGE_TEXT_ID, reorderStack, type LayerMove } from '@/src/logic/layers';
 import type { DiaryEntry, NotePlacement, PhotoFrame, PhotoPlacement, StickerPlacement } from '@/src/models/types';
 import { lightTap } from '@/src/services/haptics';
@@ -90,13 +91,14 @@ function markSection(node: unknown) {
   (node as { setAttribute?: (name: string, value: string) => void } | null)?.setAttribute?.('data-page-section', '1');
 }
 
-const sectionTouch = Platform.OS === 'web'
-  ? {}
-  : {
-      onTouchStart: () => holdPage(true),
-      onTouchEnd: () => holdPage(false),
-      onTouchCancel: () => holdPage(false),
-    };
+function sectionTouchFor(lock: boolean) {
+  if (Platform.OS === 'web' || !lock) return {};
+  return {
+    onTouchStart: () => holdPage(true),
+    onTouchEnd: () => holdPage(false),
+    onTouchCancel: () => holdPage(false),
+  };
+}
 
 type PageScroller = {
   getScrollableNode?: () => { scrollTop: number };
@@ -266,6 +268,8 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
   const [scrollOn, setScrollOn] = useState(true);
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawScroll, setDrawScroll] = useState(false);
+  const drawScrollRef = useRef(false);
+  drawScrollRef.current = drawScroll;
   const [penColor, setPenColor] = useState('#3A2A32');
   const [penSize, setPenSize] = useState(5);
   const [erasing, setErasing] = useState(false);
@@ -292,7 +296,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
     bindPageScroll((enabled) => {
       const node = scrollRef.current;
       const el = node?.getScrollableNode?.() ?? node;
-      const allow = enabled && (!drawingMode || drawScroll);
+      const allow = pageScrollAllowed({ drawingMode, drawScroll, held: !enabled });
       if (el?.style) el.style.overflowY = allow ? 'auto' : 'hidden';
       if (Platform.OS !== 'web') setScrollOn(allow);
     });
@@ -316,7 +320,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
       return Boolean(el.closest('[data-page-section], input, textarea, [data-decoration], [data-drawing="1"]'));
     };
     const down = (event: PointerEvent) => {
-      if (!sectionOf(event) || held) return;
+      if (drawScrollRef.current || !sectionOf(event) || held) return;
       held = true;
       holdPage(true);
     };
@@ -326,7 +330,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
       holdPage(false);
     };
     const wheel = (event: WheelEvent) => {
-      if (!sectionOf(event)) return;
+      if (drawScrollRef.current || !sectionOf(event)) return;
       const node = event.target as Node | null;
       const el = (node instanceof Element ? node : node?.parentElement) as Element | null;
       if (el?.closest?.('[data-choice-list], [data-drawing="1"]')) return;
@@ -577,7 +581,7 @@ function updateSticker(next: StickerPlacement) {
       <ScrollView
         ref={scrollRef as never}
         style={[{ flex: 1 }, webScroll]}
-        scrollEnabled={scrollOn && (!drawingMode || drawScroll)}
+        scrollEnabled={pageScrollAllowed({ drawingMode, drawScroll, held: !scrollOn })}
         contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: decorate ? 12 : 40 }}
         keyboardShouldPersistTaps="handled"
       >
@@ -590,8 +594,9 @@ function updateSticker(next: StickerPlacement) {
           onScrollLock={(enabled) => {
             const node = scrollRef.current;
             const el = node?.getScrollableNode?.() ?? node;
-            if (el?.style) el.style.overflowY = enabled ? 'auto' : 'hidden';
-            if (Platform.OS !== 'web') setScrollOn(enabled);
+            const allow = pageScrollAllowed({ drawingMode, drawScroll, held: !enabled });
+            if (el?.style) el.style.overflowY = allow ? 'auto' : 'hidden';
+            if (Platform.OS !== 'web') setScrollOn(allow);
           }}
           style={{ flexGrow: 1, minHeight: pageMin }}
           onCommit={(direction) => stepEntry(direction === 'next' ? 1 : -1)}
@@ -600,13 +605,13 @@ function updateSticker(next: StickerPlacement) {
         >
         <View onLayout={(event) => setPageSize({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}>
           <Paper style={{ flexGrow: 1, minHeight: pageMin }}>
-            <View pointerEvents={decorate ? 'none' : 'auto'} style={[padding, { zIndex: 80, position: 'relative', paddingBottom: 0 }]}>
+            <View pointerEvents={decorate || drawScroll ? 'none' : 'auto'} style={[padding, { zIndex: 80, position: 'relative', paddingBottom: 0 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Pressable accessibilityLabel="Previous page" onPress={() => turnPage(-1)}><Text style={{ color: theme.colors.paperInk, fontSize: 20 }}>‹</Text></Pressable>
                 <Text style={{ color: theme.colors.paperSoft, fontFamily: theme.body }}>{formatLong(draft.date)}{dayPage ? ` · ${dayPage}` : ''}</Text>
                 <Pressable accessibilityLabel="Next page" onPress={() => turnPage(1)}><Text style={{ color: theme.colors.paperInk, fontSize: 20 }}>›</Text></Pressable>
               </View>
-              <View ref={markSection} {...sectionTouch} style={{ flexDirection: 'row', alignItems: 'flex-start' }} {...({ dataSet: { noPageTurn: '1' } } as object)}>
+              <View ref={markSection} {...sectionTouchFor(!drawScroll)} style={{ flexDirection: 'row', alignItems: 'flex-start' }} {...({ dataSet: { noPageTurn: '1' } } as object)}>
                 {prompt ? <Text style={{ flex: 1, color: theme.colors.paperInk, fontFamily: theme.script, fontSize: 22, marginTop: 8 }}>{prompt}</Text> : <View style={{ flex: 1 }} />}
                 <FadeChrome hidden={deep}>
                   {promptsOn ? (
@@ -631,11 +636,11 @@ function updateSticker(next: StickerPlacement) {
               </View>
               <FadeChrome hidden={deep}>
                 <PalMemory />
-                <View ref={markSection} {...sectionTouch} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 8 }}>
+                <View ref={markSection} {...sectionTouchFor(!drawScroll)} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 8 }}>
                   <MoodPicker value={draft.mood} onChange={(mood) => setDraft({ ...draft, mood })} />
                   <TagMenu tags={draft.tags} activities={draft.activities} onChange={(patch) => setDraft({ ...draft, ...patch })} />
                 </View>
-                <View ref={markSection} {...sectionTouch}>
+                <View ref={markSection} {...sectionTouchFor(!drawScroll)}>
                   <EntryExtras isNew={!saved} draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
                 </View>
               </FadeChrome>
@@ -643,7 +648,7 @@ function updateSticker(next: StickerPlacement) {
               {draft.photoOnly ? <Text style={{ color: theme.colors.paperSoft, fontFamily: theme.body, marginTop: 12 }}>Photo page</Text> : null}
             </View>
             {draft.photoOnly ? null : (
-              <View ref={markSection} {...sectionTouch} pointerEvents={decorate ? 'none' : 'auto'} style={{ zIndex: 12, position: 'relative', paddingLeft: padding.paddingLeft, paddingRight: padding.paddingRight, paddingBottom: 8 }}>
+              <View ref={markSection} {...sectionTouchFor(!drawScroll)} pointerEvents={decorate || drawScroll ? 'none' : 'auto'} style={{ zIndex: 12, position: 'relative', paddingLeft: padding.paddingLeft, paddingRight: padding.paddingRight, paddingBottom: 8 }}>
                 <TextInput
                   value={draft.title}
                   onChangeText={(title) => setDraft({ ...draft, title })}
@@ -667,7 +672,7 @@ function updateSticker(next: StickerPlacement) {
                 />
               </View>
             )}
-            <View ref={markSection} {...sectionTouch} pointerEvents="auto" style={{ zIndex: 46, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: padding.paddingLeft, paddingRight: palBesideButtons ? 200 : padding.paddingRight, paddingBottom: 16 }}>
+            <View ref={markSection} {...sectionTouchFor(!drawScroll)} pointerEvents={drawScroll ? 'none' : 'auto'} style={{ zIndex: 46, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: padding.paddingLeft, paddingRight: palBesideButtons ? 200 : padding.paddingRight, paddingBottom: 16 }}>
               <Pressable accessibilityLabel="Extend page" onPress={() => setDraft({ ...draft, extraLines: (draft.extraLines ?? 0) + 8 })} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: theme.colors.chip }}>
                 <Text style={{ color: theme.colors.chipInk, fontFamily: theme.body }}>Extend page</Text>
               </Pressable>

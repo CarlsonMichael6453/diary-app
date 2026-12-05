@@ -32,7 +32,7 @@ import { pageNeighbors, pageOrdinalLabel, type PageStop } from '@/src/logic/book
 import { formatLong, todayKey } from '@/src/logic/dates';
 import { uid } from '@/src/logic/id';
 import { countReviewEntries } from '@/src/logic/review';
-import { writingStreak } from '@/src/logic/streak';
+import { streakDates, writingStreak } from '@/src/logic/streak';
 import { collageSlots, type CollagePreset } from '@/src/logic/collage';
 import { bindPageScroll, holdDrawing, holdPage } from '@/src/logic/pageGesture';
 import { pageScrollAllowed } from '@/src/logic/pageScroll';
@@ -367,7 +367,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
   const prompt = visiblePrompt(draft, promptsOn);
   const listedPacks = PACKS.filter((pack) => packIsListed(pack, wallet.ownedPackIds, shopToday(settings.debugDate), birthdayFrom(settings.birthdayMonth, settings.birthdayDay)));
   const activePack = listedPacks.find((pack) => pack.id === packId) ?? listedPacks[0] ?? PACKS[0];
-  const streak = writingStreak(entries.map((entry) => entry.date));
+  const streak = writingStreak(streakDates(entries));
   const buddy = getBuddy(settings.buddyId);
   const perch = buddy?.perch ?? 'br';
   const saved = entries.some((entry) => entry.id === draft.id);
@@ -406,7 +406,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
         setTimeout(() => setCelebrate(false), 3200);
       } else setToast('Saved on this device.');
       const savedEntries = useDiary.getState().entries;
-      const streakNow = writingStreak(savedEntries.map((item) => item.date));
+      const streakNow = writingStreak(streakDates(savedEntries));
       void review.consider('entry-saved', streakNow, countReviewEntries(savedEntries));
     }, 400);
     return () => clearTimeout(handle);

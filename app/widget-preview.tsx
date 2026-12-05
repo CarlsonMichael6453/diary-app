@@ -6,7 +6,7 @@ import { Button } from '@/src/components/ui';
 import { todayKey } from '@/src/logic/dates';
 import { entryBookId } from '@/src/logic/memories';
 import { pickSaying } from '@/src/logic/sayings';
-import { writingStreak } from '@/src/logic/streak';
+import { streakDates, writingStreak } from '@/src/logic/streak';
 import { WIDGET_BUILD_NOTE, widgetCards } from '@/src/logic/widgets';
 import { useDiary } from '@/src/store/useDiary';
 import { useTheme } from '@/src/theme/BookTheme';
@@ -26,7 +26,7 @@ export default function WidgetPreviewScreen() {
   const cards = widgetCards({
     buddyName: buddy?.name ?? 'Your pal',
     buddyEmoji: EMOJI[settings.buddyId] ?? '📔',
-    streak: writingStreak(mine.map((entry) => entry.date), today),
+    streak: writingStreak(streakDates(mine), today),
     wroteToday: mine.some((entry) => entry.date === today),
     saying: saying.text,
   });

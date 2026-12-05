@@ -18,7 +18,7 @@ import { birthdayFrom, seasonArrivals, shopToday } from '@/src/logic/seasons';
 import { inQuietHours, pickSaying } from '@/src/logic/sayings';
 import { pingPal } from '@/src/services/notifications';
 import { getPack } from '@/src/stickers/catalog';
-import { writingStreak } from '@/src/logic/streak';
+import { streakDates, writingStreak } from '@/src/logic/streak';
 import { toggleFilterMood, toggleFilterTag, useBrowseFilter } from '@/src/logic/browseFilter';
 import { entryMatches, filterIsActive } from '@/src/logic/entryFilter';
 import { mergeTagCatalog } from '@/src/logic/tags';
@@ -39,10 +39,11 @@ export default function DiaryHome() {
   const shop = shopToday(settings.debugDate);
   const visible = entries.filter((entry) => entryBookId(entry) === settings.activeBookId);
   const memories = memoriesOnThisDay(visible, today);
-  const backupDue = backupIsDue(settings.lastBackupAt, today, settings.backupReminderDays);
+  // Nothing to back up yet while the book only holds the sample pages.
+  const backupDue = entries.some((entry) => !entry.sample) && backupIsDue(settings.lastBackupAt, today, settings.backupReminderDays);
   const saying = pickSaying(settings.lastSayingId, settings.buddyId);
   const prompt = promptForDate(today);
-  const streak = writingStreak(visible.map((entry) => entry.date), today);
+  const streak = writingStreak(streakDates(visible), today);
   const filter = useBrowseFilter();
   const filtering = filterIsActive(filter);
   const matched = visible.filter((entry) => entryMatches(entry, filter));

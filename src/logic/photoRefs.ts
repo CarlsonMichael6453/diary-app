@@ -1,4 +1,4 @@
-import type { DiaryEntry } from '../models/types';
+import type { DiaryEntry, Snapshot } from '../models/types';
 import type { PalRoom } from '../room/edit';
 
 export const PHOTO_REF_PREFIX = 'diary-photo://';
@@ -213,4 +213,98 @@ export async function migrateBookPhotos(
     : input.room;
 
   return { entries, room, migratedCount, failedCount, changed };
+}
+
+/** Reads a stored photo back as a `data:image/...;base64,...` URL, or null when it is gone. */
+export type PhotoReader = (ref: string) => Promise<string | null>;
+
+export type PhotoInlineResult = {
+  entries: DiaryEntry[];
+  room: PalRoom | null | undefined;
+  /** Distinct stored photos now carried inside the backup. */
+  inlinedCount: number;
+  /** Distinct references whose photo could not be read; they stay as references. */
+  missingCount: number;
+};
+
+/**
+ * The reverse of `migrateBookPhotos`, for backup files. Pages and room frames
+ * only hold `diary-photo://<key>` references, and the pictures live in
+ * IndexedDB or the app's files, so a backup of the references alone restores
+ * without its photos on another device or after an erase. This swaps each
+ * reference for the picture itself as a data URL. Restoring goes back through
+ * `migrateBookPhotos`, which stores them again. Each stored photo is read once
+ * even when a page lists it in both `photos` and `photoPlacements`.
+ */
+export async function inlineBookPhotos(
+  input: { entries: readonly DiaryEntry[]; room?: PalRoom | null },
+  readPhoto: PhotoReader,
+): Promise<PhotoInlineResult> {
+  const reads = new Map<string, Promise<string | null>>();
+  const read = (ref: string): Promise<string | null> => {
+    let task = reads.get(ref);
+    if (!task) {
+      task = readPhoto(ref)
+        .then((data) => (data && isInlineBase64Photo(data) ? data : null))
+        .catch(() => null);
+      reads.set(ref, task);
+    }
+    return task;
+  };
+  const inlineUri = async (uri: string): Promise<string> => {
+    if (!isPhotoRef(uri)) return uri;
+    return (await read(uri)) ?? uri;
+  };
+
+  const entries: DiaryEntry[] = await Promise.all(
+    input.entries.map(async (entry) => {
+      const hasRef =
+        entry.photos.some((uri) => isPhotoRef(uri)) ||
+        Boolean(entry.photoPlacements?.some((photo) => isPhotoRef(photo.uri)));
+      if (!hasRef) return entry;
+      const photos = await Promise.all(entry.photos.map(inlineUri));
+      const photoPlacements = entry.photoPlacements
+        ? await Promise.all(entry.photoPlacements.map(async (placement) => ({ ...placement, uri: await inlineUri(placement.uri) })))
+        : undefined;
+      return { ...entry, photos, ...(photoPlacements ? { photoPlacements } : {}) };
+    }),
+  );
+
+  const room = input.room;
+  const roomHasRef = Boolean(room?.items?.some((item) => isPhotoRef(item.photo)));
+  const nextRoom: PalRoom | null | undefined =
+    room && roomHasRef
+      ? {
+          ...room,
+          items: await Promise.all(
+            room.items.map(async (item) => (isPhotoRef(item.photo) ? { ...item, photo: await inlineUri(item.photo) } : item)),
+          ),
+        }
+      : room;
+
+  let inlinedCount = 0;
+  let missingCount = 0;
+  for (const task of reads.values()) {
+    if (await task) inlinedCount += 1;
+    else missingCount += 1;
+  }
+  return { entries, room: nextRoom, inlinedCount, missingCount };
+}
+
+/** A whole backup snapshot with its photos written into it (see `inlineBookPhotos`). */
+export async function packSnapshotPhotos(
+  snapshot: Snapshot,
+  readPhoto: PhotoReader,
+): Promise<{ snapshot: Snapshot; photos: number; missing: number }> {
+  const packed = await inlineBookPhotos({ entries: snapshot.entries, room: snapshot.settings.room }, readPhoto);
+  const room = packed.room ?? snapshot.settings.room;
+  return {
+    snapshot: {
+      ...snapshot,
+      entries: packed.entries,
+      settings: room === snapshot.settings.room ? snapshot.settings : { ...snapshot.settings, room },
+    },
+    photos: packed.inlinedCount,
+    missing: packed.missingCount,
+  };
 }

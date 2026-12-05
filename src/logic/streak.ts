@@ -1,5 +1,18 @@
 import { addDays, todayKey } from './dates';
 
+/**
+ * The dates that count toward a writing streak: the owner's own pages. The
+ * sample pages sit on recent days, so counting them gave a brand-new book a
+ * 2-day streak, extra writing coins, and streak accessories nobody earned.
+ */
+export function streakDates(entries: Iterable<{ date: string; sample?: boolean }>): string[] {
+  const dates: string[] = [];
+  for (const entry of entries) {
+    if (!entry.sample) dates.push(entry.date);
+  }
+  return dates;
+}
+
 export function writingStreak(dates: Iterable<string>, today = todayKey()): number {
   const days = new Set(dates);
   let cursor = days.has(today) ? today : addDays(today, -1);

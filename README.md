@@ -53,7 +53,7 @@ npx expo start --tunnel
 - **Feedback** — Send feedback on the diary home and in Settings. A rating and a note open an email. Diary pages are not attached.
 - **Review** — after a writing streak of 3 days, or after winning a mini-game, the book may ask “Enjoying Diary App?”. Never at launch, at most every 90 days, and at most 3 times.
 
-Four sample pages are already in the book so the calendar is not empty. Remove them in Settings.
+Six sample pages are already in the book so the calendar is not empty. They are marked Sample, they do not count toward the writing streak, and Settings can remove them.
 
 ## Paywall
 
@@ -61,7 +61,7 @@ Diary Plus, coin pouches, and restore are a **mock checkout**. The button says t
 
 ## Privacy and a future sync
 
-Entries, photos, coins, and the passcode hash stay in on-device storage (AsyncStorage, plus the platform secure store for the passcode on a phone). Settings → **Save a backup** writes a versioned JSON snapshot. Restoring that file is the same shape a cloud sync would use. The empty adapter is `src/sync/adapter.ts`.
+Entries, photos, coins, and the passcode hash stay in on-device storage (AsyncStorage, plus the platform secure store for the passcode on a phone). Settings → **Backup** → **Save JSON backup** writes a versioned JSON snapshot. Restoring that file is the same shape a cloud sync would use. The empty adapter is `src/sync/adapter.ts`.
 
 ## Sounds
 
@@ -99,7 +99,7 @@ The home screen can hold more than one book (Daily, Travel, Secrets, or whatever
 
 **Mood stats** is a year-in-pixels grid, mood counts, and “On good days you…” when a tag or activity keeps showing up on the kinder days.
 
-Settings → **Backup** shows the last backup time and reminds you when it has been quiet. You can save JSON (plain or passphrase-encrypted), CSV, or a readable PDF. On a phone the share sheet can put the file in iCloud Drive, Google Drive, or Files. On the web it downloads, and import reads a file you choose. Day One JSON, a Day One zip that contains JSON, Daylio CSV, and plain text can be imported. Photos and settings travel inside the Diary App JSON backup.
+Settings → **Backup** shows the last backup time and reminds you when it has been quiet. You can save JSON (plain or passphrase-encrypted), CSV, or a readable PDF. On a phone the share sheet can put the file in iCloud Drive, Google Drive, or Files. On the web it downloads, and import reads a file you choose. Day One JSON, a Day One zip that contains JSON, Daylio CSV, and plain text can be imported. Photos and settings travel inside the Diary App JSON backup: photos live in IndexedDB on the web and in the app's files on a phone, so saving a backup copies each picture into the file, and restoring stores them again. If the passphrase box is empty when you import a locked backup, the app asks for it instead of guessing. **Erase everything on this device** resets every book, not just the open one.
 
 **Encrypt entries on this device** scrambles the on-device copy with a key in the secure store. The website keeps that key in local storage, which is weaker than a phone. **Privacy** explains that diary words are not uploaded. Location and weather stay off until you turn them on, and then only coordinates go to Open-Meteo.
 

@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { getBuddy } from '@/src/buddies/catalog';
 import { FontFields } from '@/src/components/FontFields';
@@ -28,7 +28,6 @@ export default function SettingsScreen() {
   const removeSamples = useDiary((state) => state.removeSamples);
   const resetBook = useDiary((state) => state.resetBook);
   const importSnapshot = useDiary((state) => state.importSnapshot);
-  const snapshot = useDiary((state) => state.snapshot);
   const [notice, setNotice] = useState('');
   const [bio, setBio] = useState(false);
   const [pinMode, setPinMode] = useState<'off' | 'create' | 'confirm' | 'unlock-off' | 'change'>('off');
@@ -230,50 +229,8 @@ export default function SettingsScreen() {
       <LibraryPanel />
 
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>On this device</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>Pages stay in local storage. A backup file is the seam for a future sync.</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>Pages stay in local storage. Save and restore backup files in Backup above. A backup file is the seam for a future sync.</Text>
       <View style={{ gap: 8 }}>
-        <Button
-          label="Save a backup"
-          tone="ghost"
-          onPress={async () => {
-            const json = JSON.stringify(snapshot(), null, 2);
-            if (Platform.OS === 'web') {
-              const blob = new Blob([json], { type: 'application/json' });
-              const url = URL.createObjectURL(blob);
-              const anchor = document.createElement('a');
-              anchor.href = url;
-              anchor.download = 'diary-app-backup.json';
-              anchor.click();
-              URL.revokeObjectURL(url);
-              setNotice('Backup downloaded.');
-              return;
-            }
-            await Share.share({ message: json });
-          }}
-        />
-        {Platform.OS === 'web' ? (
-          <Button
-            label="Choose a backup file"
-            tone="ghost"
-            onPress={() => {
-              const input = document.createElement('input');
-              input.type = 'file';
-              input.accept = 'application/json';
-              input.onchange = () => {
-                const file = input.files?.[0];
-                if (!file) return;
-                file.text().then((text) => {
-                  try {
-                    setNotice(importSnapshot(JSON.parse(text)).message ?? '');
-                  } catch {
-                    setNotice('That file was not valid JSON.');
-                  }
-                });
-              };
-              input.click();
-            }}
-          />
-        ) : null}
         <FieldLabel>Or paste backup JSON</FieldLabel>
         <TextInput value={backupText} onChangeText={setBackupText} multiline placeholder="Paste a backup here" placeholderTextColor={theme.colors.inkSoft} style={[input(theme), { minHeight: 80 }]} />
         <Button
@@ -288,7 +245,7 @@ export default function SettingsScreen() {
           }}
         />
         <Button label="Remove sample pages" tone="ghost" onPress={() => setConfirm('samples')} />
-        <Button label="Erase this book" tone="danger" onPress={() => setConfirm('erase')} />
+        <Button label="Erase everything on this device" tone="danger" onPress={() => setConfirm('erase')} />
       </View>
       {notice ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 12 }}>{notice}</Text> : null}
 
@@ -347,8 +304,8 @@ export default function SettingsScreen() {
 
       {confirm ? (
         <Confirm
-          title={confirm === 'erase' ? 'Erase the book?' : 'Remove sample pages?'}
-          body={confirm === 'erase' ? 'Entries, coins, and unlocked stickers on this device go back to the starter book.' : 'The four example pages will be deleted. Your own pages stay.'}
+          title={confirm === 'erase' ? 'Erase everything?' : 'Remove sample pages?'}
+          body={confirm === 'erase' ? 'Every book, page, and photo on this device is deleted, and coins and unlocked stickers go back to the starter book. Save a JSON backup first if you might want them back.' : 'The example pages will be deleted. Your own pages stay.'}
           confirmLabel={confirm === 'erase' ? 'Erase' : 'Remove'}
           danger={confirm === 'erase'}
           onCancel={() => setConfirm(null)}

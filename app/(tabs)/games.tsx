@@ -7,7 +7,7 @@ import { Screen } from '@/src/components/Screen';
 import { Button, CoinPill } from '@/src/components/ui';
 import { todayKey } from '@/src/logic/dates';
 import { loginProgress } from '@/src/logic/streak';
-import { writingStreak } from '@/src/logic/streak';
+import { streakDates, writingStreak } from '@/src/logic/streak';
 import { useDiary } from '@/src/store/useDiary';
 import { useTheme } from '@/src/theme/BookTheme';
 import type { ResolvedReward } from '@/src/logic/rewards';
@@ -27,7 +27,7 @@ export default function GamesScreen() {
   const [note, setNote] = useState('');
   const today = todayKey();
   const progress = loginProgress(wallet.lastLoginDate, wallet.loginStreak, today);
-  const streak = writingStreak(entries.map((entry) => entry.date), today);
+  const streak = writingStreak(streakDates(entries), today);
 
   return (
     <Screen>

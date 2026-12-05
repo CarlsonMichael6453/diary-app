@@ -13,7 +13,7 @@ import { packOffer, rewardPoolFor } from '../logic/packs';
 import { LOGIN_REWARDS, resolveReward, streakOutfitIds, writingBonus, type ResolvedReward } from '../logic/rewards';
 import { birthdayFrom, isSeasonalPack, packOnSale, shopToday } from '../logic/seasons';
 import { loginProgress } from '../logic/streak';
-import { writingStreak } from '../logic/streak';
+import { streakDates, writingStreak } from '../logic/streak';
 import type { DiaryEntry, Settings, Snapshot, Wallet } from '../models/types';
 import { restoreSavedDesigns } from '../logic/savedDesigns';
 import { defaultRoom } from '../room/edit';
@@ -228,7 +228,7 @@ export const useDiary = create<DiaryStore>()(
           const entries = exists ? state.entries.map((item) => (item.id === entry.id ? entry : item)) : [entry, ...state.entries];
           let wallet = state.wallet;
           if (!wallet.writingBonusDates.includes(entry.date)) {
-            const streak = writingStreak(entries.map((item) => item.date));
+            const streak = writingStreak(streakDates(entries));
             bonus = writingBonus(streak);
             const outfits = streakOutfitIds(streak);
             wallet = {

@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { getBuddy } from '@/src/buddies/catalog';
 import { FontFields } from '@/src/components/FontFields';
@@ -8,7 +8,7 @@ import { LibraryPanel } from '@/src/components/LibraryPanel';
 import { SeasonSettings } from '@/src/components/SeasonSettings';
 import { PasscodePad } from '@/src/components/LockScreen';
 import { Screen } from '@/src/components/Screen';
-import { Button, Confirm, FieldLabel } from '@/src/components/ui';
+import { Button, Confirm, FieldLabel, ToggleRow } from '@/src/components/ui';
 import { syncReminder } from '@/src/services/notifications';
 import { biometricAvailable } from '@/src/services/biometrics';
 import { describeWait } from '@/src/logic/lockout';
@@ -28,7 +28,6 @@ export default function SettingsScreen() {
   const removeSamples = useDiary((state) => state.removeSamples);
   const resetBook = useDiary((state) => state.resetBook);
   const importSnapshot = useDiary((state) => state.importSnapshot);
-  const snapshot = useDiary((state) => state.snapshot);
   const [notice, setNotice] = useState('');
   const [bio, setBio] = useState(false);
   const [pinMode, setPinMode] = useState<'off' | 'create' | 'confirm' | 'unlock-off' | 'change'>('off');
@@ -56,33 +55,25 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen>
+    <Screen nav={false}>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36 }}>Settings</Text>
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 12 }}>The book’s style, your pal, and the lock.</Text>
-      <Button label="Send feedback" onPress={() => router.push('/feedback' as Href)} />
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginTop: 6, marginBottom: 16 }}>
-        A rating and a note. Your diary entries are never included.
-      </Text>
 
-      <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26 }}>Deep writing mode</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>
-        Hides the buttons, toolbars, and pal so a page is only for writing. Typing and page turns stay available.
-      </Text>
-      <Button
-        label={settings.deepWriting ? 'Deep writing is on' : 'Deep writing is off'}
-        tone={settings.deepWriting ? 'primary' : 'ghost'}
-        onPress={() => patchSettings({ deepWriting: !settings.deepWriting })}
-      />
-
-      <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Writing prompts</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>
-        Show a question at the top of each page to help you start writing.
-      </Text>
-      <Button
-        label={settings.writingPrompts !== false ? 'Writing prompts are on' : 'Writing prompts are off'}
-        tone={settings.writingPrompts !== false ? 'primary' : 'ghost'}
-        onPress={() => patchSettings({ writingPrompts: settings.writingPrompts === false })}
-      />
+      <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26 }}>Writing</Text>
+      <View style={{ gap: 8, marginTop: 8 }}>
+        <ToggleRow
+          label="Deep writing mode"
+          hint="Hides the buttons, toolbars, and pal so a page is only for writing. Typing and page turns stay available."
+          value={Boolean(settings.deepWriting)}
+          onChange={(deepWriting) => patchSettings({ deepWriting })}
+        />
+        <ToggleRow
+          label="Writing prompts"
+          hint="Show a question at the top of each page to help you start writing."
+          value={settings.writingPrompts !== false}
+          onChange={(writingPrompts) => patchSettings({ writingPrompts })}
+        />
+      </View>
 
       <FieldLabel>Book title</FieldLabel>
       <TextInput value={settings.bookTitle} onChangeText={(bookTitle) => patchSettings({ bookTitle })} style={input(theme)} />
@@ -149,8 +140,10 @@ export default function SettingsScreen() {
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>
         {Platform.OS === 'web' ? 'On the web this is an in-app nudge. On a phone it is a local notification.' : 'A local notification on this phone. Nothing leaves the device.'}
       </Text>
+      <View style={{ marginTop: 8 }}>
+        <ToggleRow label="Daily nudge" value={Boolean(settings.reminderEnabled)} onChange={(enabled) => remind(enabled, settings.reminderHour)} />
+      </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-        <Button label={settings.reminderEnabled ? 'Nudge is on' : 'Turn nudge on'} tone={settings.reminderEnabled ? 'primary' : 'ghost'} onPress={() => remind(!settings.reminderEnabled, settings.reminderHour)} />
         {HOURS.map((hour) => (
           <Pressable key={hour} onPress={() => remind(true, hour)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: settings.reminderHour === hour ? theme.colors.accent : theme.colors.chip }}>
             <Text style={{ color: settings.reminderHour === hour ? theme.colors.onAccent : theme.colors.chipInk, fontFamily: theme.body }}>{hour % 12 || 12}{hour < 12 ? 'am' : 'pm'}</Text>
@@ -163,10 +156,10 @@ export default function SettingsScreen() {
         Pal squeaks and page turns stay on this device. The phone’s silent switch is respected.
       </Text>
       <View style={{ gap: 8 }}>
-        <Button label={settings.soundEnabled ? 'Sound is on' : 'Sound is off'} tone={settings.soundEnabled ? 'primary' : 'ghost'} onPress={() => patchSettings({ soundEnabled: !settings.soundEnabled })} />
-        <Button label={settings.buddySounds ? 'Pal sounds on' : 'Pal sounds off'} tone="ghost" onPress={() => patchSettings({ buddySounds: !settings.buddySounds })} />
-        <Button label={settings.pageSounds ? 'Page turns on' : 'Page turns off'} tone="ghost" onPress={() => patchSettings({ pageSounds: !settings.pageSounds })} />
-        <Button label={settings.bookOpenMusic !== false ? 'Book opening music on' : 'Book opening music off'} tone="ghost" onPress={() => patchSettings({ bookOpenMusic: settings.bookOpenMusic === false })} />
+        <ToggleRow label="Sound" value={Boolean(settings.soundEnabled)} onChange={(soundEnabled) => patchSettings({ soundEnabled })} />
+        <ToggleRow label="Pal sounds" value={Boolean(settings.buddySounds)} onChange={(buddySounds) => patchSettings({ buddySounds })} />
+        <ToggleRow label="Page-turn sounds" value={Boolean(settings.pageSounds)} onChange={(pageSounds) => patchSettings({ pageSounds })} />
+        <ToggleRow label="Book opening music" value={settings.bookOpenMusic !== false} onChange={(bookOpenMusic) => patchSettings({ bookOpenMusic })} />
         <FieldLabel>Volume</FieldLabel>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[
@@ -187,17 +180,14 @@ export default function SettingsScreen() {
 
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Lock</Text>
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>Your diary is stored privately on this device. A four-digit passcode. Face ID and fingerprint work in the phone app. On the web, the cover opens with the passcode, or with a tap if you have not set one.</Text>
-      <View style={{ marginBottom: 8 }}>
-        <Button
-          label={settings.lockOnOpen ? 'Lock diary on open' : 'Cover only, then it opens'}
-          tone={settings.lockOnOpen ? 'primary' : 'ghost'}
-          onPress={() => patchSettings({ lockOnOpen: !settings.lockOnOpen })}
+      <View style={{ gap: 8, marginBottom: 8 }}>
+        <ToggleRow
+          label="Lock when the diary opens"
+          hint="Off: the cover shows for a moment, then opens."
+          value={Boolean(settings.lockOnOpen)}
+          onChange={(lockOnOpen) => patchSettings({ lockOnOpen })}
         />
-        <Button
-          label={settings.shakeToOpen ? 'Shake or wiggle to open' : 'Shake to open is off'}
-          tone={settings.shakeToOpen ? 'primary' : 'ghost'}
-          onPress={() => patchSettings({ shakeToOpen: !settings.shakeToOpen })}
-        />
+        <ToggleRow label="Shake or wiggle to open" value={Boolean(settings.shakeToOpen)} onChange={(shakeToOpen) => patchSettings({ shakeToOpen })} />
       </View>
       <View style={{ gap: 8 }}>
         <Button
@@ -209,11 +199,7 @@ export default function SettingsScreen() {
         />
         {settings.lockEnabled ? <Button label="Remove passcode" tone="ghost" onPress={() => setPinMode('unlock-off')} /> : null}
         {bio ? (
-          <Button
-            label={settings.biometricsEnabled ? 'Face ID / fingerprint is on' : 'Allow Face ID / fingerprint'}
-            tone="ghost"
-            onPress={() => patchSettings({ biometricsEnabled: !settings.biometricsEnabled })}
-          />
+          <ToggleRow label="Face ID / fingerprint" value={Boolean(settings.biometricsEnabled)} onChange={(biometricsEnabled) => patchSettings({ biometricsEnabled })} />
         ) : (
           <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>Face ID and fingerprint appear on a phone with biometrics enrolled.</Text>
         )}
@@ -230,50 +216,8 @@ export default function SettingsScreen() {
       <LibraryPanel />
 
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>On this device</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>Pages stay in local storage. A backup file is the seam for a future sync.</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>Pages stay in local storage. Save and restore backup files in Backup above. A backup file is the seam for a future sync.</Text>
       <View style={{ gap: 8 }}>
-        <Button
-          label="Save a backup"
-          tone="ghost"
-          onPress={async () => {
-            const json = JSON.stringify(snapshot(), null, 2);
-            if (Platform.OS === 'web') {
-              const blob = new Blob([json], { type: 'application/json' });
-              const url = URL.createObjectURL(blob);
-              const anchor = document.createElement('a');
-              anchor.href = url;
-              anchor.download = 'diary-app-backup.json';
-              anchor.click();
-              URL.revokeObjectURL(url);
-              setNotice('Backup downloaded.');
-              return;
-            }
-            await Share.share({ message: json });
-          }}
-        />
-        {Platform.OS === 'web' ? (
-          <Button
-            label="Choose a backup file"
-            tone="ghost"
-            onPress={() => {
-              const input = document.createElement('input');
-              input.type = 'file';
-              input.accept = 'application/json';
-              input.onchange = () => {
-                const file = input.files?.[0];
-                if (!file) return;
-                file.text().then((text) => {
-                  try {
-                    setNotice(importSnapshot(JSON.parse(text)).message ?? '');
-                  } catch {
-                    setNotice('That file was not valid JSON.');
-                  }
-                });
-              };
-              input.click();
-            }}
-          />
-        ) : null}
         <FieldLabel>Or paste backup JSON</FieldLabel>
         <TextInput value={backupText} onChangeText={setBackupText} multiline placeholder="Paste a backup here" placeholderTextColor={theme.colors.inkSoft} style={[input(theme), { minHeight: 80 }]} />
         <Button
@@ -288,9 +232,13 @@ export default function SettingsScreen() {
           }}
         />
         <Button label="Remove sample pages" tone="ghost" onPress={() => setConfirm('samples')} />
-        <Button label="Erase this book" tone="danger" onPress={() => setConfirm('erase')} />
+        <Button label="Erase everything on this device" tone="danger" onPress={() => setConfirm('erase')} />
       </View>
       {notice ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 12 }}>{notice}</Text> : null}
+
+      <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Feedback</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>A rating and a note. Your diary entries are never included.</Text>
+      <Button label="Send feedback" tone="ghost" onPress={() => router.push('/feedback' as Href)} />
 
       {pinMode !== 'off' ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.colors.bg, padding: 20, justifyContent: 'center' }}>
@@ -347,8 +295,8 @@ export default function SettingsScreen() {
 
       {confirm ? (
         <Confirm
-          title={confirm === 'erase' ? 'Erase the book?' : 'Remove sample pages?'}
-          body={confirm === 'erase' ? 'Entries, coins, and unlocked stickers on this device go back to the starter book.' : 'The four example pages will be deleted. Your own pages stay.'}
+          title={confirm === 'erase' ? 'Erase everything?' : 'Remove sample pages?'}
+          body={confirm === 'erase' ? 'Every book, page, and photo on this device is deleted, and coins and unlocked stickers go back to the starter book. Save a JSON backup first if you might want them back.' : 'The example pages will be deleted. Your own pages stay.'}
           confirmLabel={confirm === 'erase' ? 'Erase' : 'Remove'}
           danger={confirm === 'erase'}
           onCancel={() => setConfirm(null)}

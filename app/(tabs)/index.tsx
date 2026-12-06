@@ -18,7 +18,7 @@ import { birthdayFrom, seasonArrivals, shopToday } from '@/src/logic/seasons';
 import { inQuietHours, pickSaying } from '@/src/logic/sayings';
 import { pingPal } from '@/src/services/notifications';
 import { getPack } from '@/src/stickers/catalog';
-import { writingStreak } from '@/src/logic/streak';
+import { streakDates, writingStreak } from '@/src/logic/streak';
 import { toggleFilterMood, toggleFilterTag, useBrowseFilter } from '@/src/logic/browseFilter';
 import { entryMatches, filterIsActive } from '@/src/logic/entryFilter';
 import { mergeTagCatalog } from '@/src/logic/tags';
@@ -39,10 +39,11 @@ export default function DiaryHome() {
   const shop = shopToday(settings.debugDate);
   const visible = entries.filter((entry) => entryBookId(entry) === settings.activeBookId);
   const memories = memoriesOnThisDay(visible, today);
-  const backupDue = backupIsDue(settings.lastBackupAt, today, settings.backupReminderDays);
+  // Nothing to back up yet while the book only holds the sample pages.
+  const backupDue = entries.some((entry) => !entry.sample) && backupIsDue(settings.lastBackupAt, today, settings.backupReminderDays);
   const saying = pickSaying(settings.lastSayingId, settings.buddyId);
   const prompt = promptForDate(today);
-  const streak = writingStreak(visible.map((entry) => entry.date), today);
+  const streak = writingStreak(streakDates(visible), today);
   const filter = useBrowseFilter();
   const filtering = filterIsActive(filter);
   const matched = visible.filter((entry) => entryMatches(entry, filter));
@@ -69,19 +70,11 @@ export default function DiaryHome() {
   }, [settings.seenWelcome, settings.palNotifications, settings.quietStart, settings.quietEnd, settings.buddyId, settings.birthdayMonth, settings.birthdayDay, settings.seasonAnnounced, settings.debugDate, shop, patchSettings]);
 
   return (
-    <Screen>
+    <Screen nav={false}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 14 }}>Hello, {settings.ownerName}</Text>
           <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36 }}>{settings.bookTitle}</Text>
-          <Pressable
-            onPress={() => router.push('/feedback' as Href)}
-            accessibilityRole="button"
-            accessibilityLabel="Send feedback"
-            style={{ alignSelf: 'flex-start', marginTop: 2 }}
-          >
-            <Text style={{ color: theme.colors.chipInk, fontFamily: theme.body, fontSize: 15, textDecorationLine: 'underline' }}>Send feedback</Text>
-          </Pressable>
         </View>
         <CoinPill coins={coins} />
       </View>

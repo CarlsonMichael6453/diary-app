@@ -13,7 +13,7 @@ export type FontChoice = {
 export const FONT_CHOICES: FontChoice[] = [
   { id: 'nunito', name: 'Nunito', kind: 'Rounded sans', display: 'Nunito_800ExtraBold', body: 'Nunito_600SemiBold', script: 'Nunito_700Bold' },
   { id: 'outfit', name: 'Outfit', kind: 'Clean sans', display: 'Outfit_700Bold', body: 'Outfit_400Regular', script: 'Outfit_600SemiBold' },
-  { id: 'quicksand', name: 'Quicksand', kind: 'Soft sans', display: 'Quicksand_700Bold', body: 'Quicksand_500Medium', script: 'Quicksand_600SemiBold' },
+  { id: 'quicksand', name: 'Quicksand', kind: 'Soft sans', display: 'Quicksand_700Bold', body: 'Quicksand_500Medium', script: 'Quicksand_700Bold' },
   { id: 'comfortaa', name: 'Comfortaa', kind: 'Cute rounded', display: 'Comfortaa_700Bold', body: 'Comfortaa_500Medium', script: 'Comfortaa_700Bold' },
   { id: 'caveat', name: 'Caveat', kind: 'Handwriting', display: 'Caveat_700Bold', body: 'Caveat_500Medium', script: 'Caveat_700Bold' },
   { id: 'patrick', name: 'Patrick Hand', kind: 'Notebook', display: 'PatrickHand_400Regular', body: 'PatrickHand_400Regular', script: 'PatrickHand_400Regular' },

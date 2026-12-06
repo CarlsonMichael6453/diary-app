@@ -70,19 +70,11 @@ export default function DiaryHome() {
   }, [settings.seenWelcome, settings.palNotifications, settings.quietStart, settings.quietEnd, settings.buddyId, settings.birthdayMonth, settings.birthdayDay, settings.seasonAnnounced, settings.debugDate, shop, patchSettings]);
 
   return (
-    <Screen>
+    <Screen nav={false}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 14 }}>Hello, {settings.ownerName}</Text>
           <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36 }}>{settings.bookTitle}</Text>
-          <Pressable
-            onPress={() => router.push('/feedback' as Href)}
-            accessibilityRole="button"
-            accessibilityLabel="Send feedback"
-            style={{ alignSelf: 'flex-start', marginTop: 2 }}
-          >
-            <Text style={{ color: theme.colors.chipInk, fontFamily: theme.body, fontSize: 15, textDecorationLine: 'underline' }}>Send feedback</Text>
-          </Pressable>
         </View>
         <CoinPill coins={coins} />
       </View>

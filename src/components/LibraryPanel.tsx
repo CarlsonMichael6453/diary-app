@@ -11,7 +11,7 @@ import { exportPdf, pickTextFile, saveTextFile } from '../services/files';
 import { packBackup } from '../services/photoStorage';
 import { useDiary } from '../store/useDiary';
 import { useTheme } from '../theme/BookTheme';
-import { Button, FieldLabel } from './ui';
+import { Button, FieldLabel, ToggleRow } from './ui';
 
 export function LibraryPanel() {
   const theme = useTheme();
@@ -132,7 +132,7 @@ export function LibraryPanel() {
       <Button label="Save CSV" tone="ghost" onPress={() => saveTextFile('diary.csv', entriesToCsv(mine), 'text/csv').then((message) => { markBackup(new Date().toISOString()); setNotice(message); })} />
       <Button label="Save a readable PDF" tone="ghost" onPress={() => exportPdf(settings.bookTitle, mine).then(setNotice)} />
       <Button label="Import a backup or other diary" tone="ghost" onPress={() => { void importFile(); }} />
-      <Button label={settings.encryptAtRest ? 'Encryption at rest is on' : 'Encrypt entries on this device'} tone="ghost" onPress={() => { setVaultEncryption(!settings.encryptAtRest); patchSettings({ encryptAtRest: !settings.encryptAtRest }); }} />
+      <ToggleRow label="Encrypt entries on this device" value={Boolean(settings.encryptAtRest)} onChange={(encryptAtRest) => { setVaultEncryption(encryptAtRest); patchSettings({ encryptAtRest }); }} />
       <Button label="Privacy, in plain language" tone="ghost" onPress={() => router.push('/privacy' as Href)} />
       <Button label="Mood stats" tone="ghost" onPress={() => router.push('/stats' as Href)} />
       <Button label="Widget preview" tone="ghost" onPress={() => router.push('/widget-preview' as Href)} />
@@ -145,10 +145,10 @@ export function LibraryPanel() {
       </View>
       <TextInput value={bookName} onChangeText={setBookName} placeholder="Travel, Secrets…" placeholderTextColor={theme.colors.inkSoft} style={{ backgroundColor: theme.colors.card, color: theme.colors.ink, borderRadius: 14, padding: 10, fontFamily: theme.body }} />
       <Button label="Add a book" tone="ghost" onPress={() => { if (bookName.trim()) { addBook(bookName.trim()); setBookName(''); } }} />
-      <Button label={settings.locationOnEntry ? 'Place on new pages is on' : 'Add place on new pages'} tone="ghost" onPress={() => patchSettings({ locationOnEntry: !settings.locationOnEntry })} />
-      <Button label={settings.weatherOnEntry ? 'Weather on new pages is on' : 'Add weather on new pages'} tone="ghost" onPress={() => patchSettings({ weatherOnEntry: !settings.weatherOnEntry })} />
-      <Button label={settings.healthCorrelation ? 'Health notes are on' : 'Correlate steps and sleep'} tone="ghost" onPress={() => patchSettings({ healthCorrelation: !settings.healthCorrelation })} />
-      <Button label={settings.palNotifications ? 'Pal reminders are on' : 'Pal reminders are off'} tone="ghost" onPress={() => patchSettings({ palNotifications: !settings.palNotifications })} />
+      <ToggleRow label="Add the place to new pages" value={Boolean(settings.locationOnEntry)} onChange={(locationOnEntry) => patchSettings({ locationOnEntry })} />
+      <ToggleRow label="Add the weather to new pages" value={Boolean(settings.weatherOnEntry)} onChange={(weatherOnEntry) => patchSettings({ weatherOnEntry })} />
+      <ToggleRow label="Compare with steps and sleep" value={Boolean(settings.healthCorrelation)} onChange={(healthCorrelation) => patchSettings({ healthCorrelation })} />
+      <ToggleRow label="Pal reminders" value={Boolean(settings.palNotifications)} onChange={(palNotifications) => patchSettings({ palNotifications })} />
       {notice ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{notice}</Text> : null}
     </View>
   );

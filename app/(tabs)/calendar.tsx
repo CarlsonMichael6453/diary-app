@@ -56,7 +56,7 @@ export default function CalendarScreen() {
   }
 
   return (
-    <Screen>
+    <Screen nav={false}>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36 }}>Calendar</Text>
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>Days with pages take on that day’s mood color.</Text>
       <View style={{ marginBottom: 12 }}>

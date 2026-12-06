@@ -30,7 +30,7 @@ export default function GamesScreen() {
   const streak = writingStreak(streakDates(entries), today);
 
   return (
-    <Screen>
+    <Screen nav={false}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36 }}>Games</Text>
         <CoinPill coins={wallet.coins} />

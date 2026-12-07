@@ -1,6 +1,7 @@
 import { unzipSync, strFromU8 } from 'fflate';
 
 import { decryptWithPassphrase, encryptWithPassphrase } from './crypto';
+import { todayKey } from './dates';
 
 export type BackupEntry = {
   id: string;
@@ -97,7 +98,7 @@ export function parseImport(text: string, filename = ''): { entries: Imported[];
   }
   return {
     source: 'text',
-    entries: [{ date: new Date().toISOString().slice(0, 10), title: 'Imported note', body: trimmed, bookId: 'daily' }],
+    entries: [{ date: todayKey(), title: 'Imported note', body: trimmed, bookId: 'daily' }],
   };
 }
 

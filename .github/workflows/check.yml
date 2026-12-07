@@ -1,0 +1,43 @@
+name: Check pull request
+
+# Typechecks, tests, and builds the web app for every pull request, so a
+# change that would break the site shows up here before it is merged.
+# Nothing is deployed; the deploy still happens only on main (pages.yml).
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build the web app
+        run: npx expo export --platform web
+        env:
+          GITHUB_PAGES: '1'
+          EXPO_NO_TELEMETRY: '1'
+          CI: '1'
+      - name: Keep the build for a preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: dist
+          retention-days: 3

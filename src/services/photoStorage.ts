@@ -10,10 +10,11 @@ import {
   isPhotoRef,
   makePhotoRef,
   mimeForExtension,
+  packSnapshotPhotos,
   parseDataUrl,
   photoKeyFromRef,
 } from '../logic/photoRefs';
-import type { DiaryEntry } from '../models/types';
+import type { DiaryEntry, Snapshot } from '../models/types';
 import type { PalRoom } from '../room/edit';
 
 const DB_NAME = 'diary-app-photos';
@@ -251,6 +252,52 @@ export async function resolvePhotoUri(uri: string): Promise<string | null> {
 
   inflightResolves.set(uri, task);
   return task;
+}
+
+function dataUrlFromBuffer(buffer: ArrayBuffer, mime: string): Promise<string> {
+  const fallback = () => `data:${mime};base64,${bytesToBase64(new Uint8Array(buffer))}`;
+  if (typeof FileReader === 'undefined' || typeof Blob === 'undefined') return Promise.resolve(fallback());
+  // The browser's own encoder is much faster than the pure-JS one on big photos.
+  return new Promise((resolve) => {
+    try {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' && reader.result.startsWith('data:image/') ? reader.result : fallback());
+      reader.onerror = () => resolve(fallback());
+      reader.readAsDataURL(new Blob([buffer], { type: mime }));
+    } catch {
+      resolve(fallback());
+    }
+  });
+}
+
+/**
+ * Reads a stored photo back as a `data:image/...;base64,...` URL so a backup
+ * file can carry the picture itself. Returns null when the photo is gone.
+ */
+export async function readPhotoDataUrl(ref: string): Promise<string | null> {
+  const key = photoKeyFromRef(ref);
+  if (!key) return null;
+  const mimeFromKey = mimeForExtension(key.split('.').pop() ?? 'jpg');
+
+  if (Platform.OS === 'web') {
+    const record = await idbGet(key);
+    if (!record) return null;
+    return dataUrlFromBuffer(record.buffer, record.mime || mimeFromKey);
+  }
+
+  try {
+    const FileSystem = await import('expo-file-system/legacy');
+    const dir = await ensureNativeDir();
+    const base64 = await FileSystem.readAsStringAsync(`${dir}${key}`, { encoding: FileSystem.EncodingType.Base64 });
+    return base64 ? `data:${mimeFromKey};base64,${base64}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A backup snapshot with every stored photo written into it, ready to save as a file. */
+export function packBackup(snapshot: Snapshot): Promise<{ snapshot: Snapshot; photos: number; missing: number }> {
+  return packSnapshotPhotos(snapshot, readPhotoDataUrl);
 }
 
 export async function pruneUnusedPhotos(entries: readonly DiaryEntry[], room?: PalRoom | null): Promise<void> {

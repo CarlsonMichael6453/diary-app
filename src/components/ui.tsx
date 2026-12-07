@@ -34,6 +34,50 @@ export function Button({
   );
 }
 
+/**
+ * One on/off setting: its name (and an optional line about it) on the left,
+ * a switch on the right. The whole row is the control, so the label always
+ * names the setting and the switch alone shows whether it is on.
+ */
+export function ToggleRow({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      style={({ pressed }) => [
+        styles.toggleRow,
+        { backgroundColor: theme.colors.card, borderColor: theme.colors.paperEdge, borderRadius: theme.radius, opacity: pressed ? 0.85 : 1 },
+      ]}
+    >
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 15 }}>{label}</Text>
+        {hint ? <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 13, marginTop: 2 }}>{hint}</Text> : null}
+      </View>
+      <View
+        style={[
+          styles.switchTrack,
+          { backgroundColor: value ? theme.colors.accent : theme.colors.paperEdge, alignItems: value ? 'flex-end' : 'flex-start' },
+        ]}
+      >
+        <View style={styles.switchKnob} />
+      </View>
+    </Pressable>
+  );
+}
+
 export function Chip({
   label,
   selected,
@@ -124,4 +168,17 @@ const styles = StyleSheet.create({
   dialog: { width: '100%', maxWidth: 420, padding: 18 },
   button: { minHeight: 46, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  toggleRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1 },
+  switchTrack: { width: 50, height: 30, borderRadius: 15, padding: 3, justifyContent: 'center' },
+  switchKnob: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000000',
+    shadowOpacity: 0.18,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
 });

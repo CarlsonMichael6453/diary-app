@@ -44,13 +44,25 @@ describe('navigation polish', () => {
     assert.match(entry, /‹ Back/);
   });
 
-  it('styles Home, Send feedback, and Tap to open with chipInk and underlines the links', () => {
+  it('styles Home and Tap to open with chipInk and underlines the links', () => {
     const screen = read('../src/components/Screen.tsx');
-    const home = read('../app/(tabs)/index.tsx');
     const lock = read('../src/components/LockScreen.tsx');
     assert.match(screen, /color: home \? theme\.colors\.chipInk : theme\.colors\.ink/);
-    assert.match(home, /color: theme\.colors\.chipInk, fontFamily: theme\.body, fontSize: 15, textDecorationLine: 'underline'/);
     assert.match(lock, /color: theme\.colors\.chipInk, fontFamily: theme\.body, fontSize: 18, textDecorationLine: 'underline'/);
+  });
+
+  it('leaves Back and Home off the five tab screens, where the tab bar already navigates', () => {
+    for (const tab of ['index', 'calendar', 'search', 'games', 'settings']) {
+      assert.match(read(`../app/(tabs)/${tab}.tsx`), /<Screen nav=\{false\}>/, tab);
+    }
+  });
+
+  it('keeps Send feedback in Settings, at the bottom, and off the diary home', () => {
+    const home = read('../app/(tabs)/index.tsx');
+    const settings = read('../app/(tabs)/settings.tsx');
+    assert.doesNotMatch(home, /Send feedback/);
+    const feedback = settings.indexOf('label="Send feedback"');
+    assert.ok(feedback > settings.indexOf('Erase everything on this device'), 'feedback comes after the device section');
   });
 
   it('drops the web focus outline on page title and body, and leaves room for a bottom-right pal', () => {

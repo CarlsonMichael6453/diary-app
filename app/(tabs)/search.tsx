@@ -36,7 +36,7 @@ export default function SearchScreen() {
   }, [inBook, filter, needle]);
 
   return (
-    <Screen>
+    <Screen nav={false}>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36 }}>Search</Text>
       <TextInput
         value={query}

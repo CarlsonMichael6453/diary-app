@@ -3,6 +3,7 @@ import { PanResponder, Platform, Pressable, Text, View } from 'react-native';
 import Svg, { Defs, G, Mask, Path, Polyline, Rect } from 'react-native-svg';
 
 import { DRAW_COLORS, PEN_SIZES, padStrokes, pageStrokes, pencilCursorCss, strokeRole, strokesFrom, type Stroke } from '../logic/drawing';
+import { applyScrollLock, isScrollableBox, restoreScrollLock, type SavedStyle } from '../logic/scrollLock';
 import { isHexColor } from '../theme/designs';
 import { HorizontalStrip } from './HorizontalStrip';
 
@@ -113,6 +114,40 @@ export function DrawingSurface({
       return;
     }
     node.style.cursor = pencilCursorCss(erase ? paper : color);
+    // The browser must never take the gesture over as a page scroll.
+    // Set touch-action directly on the DOM node (and on the SVG hit
+    // targets inside it) instead of relying on the style prop alone:
+    // WebKit consults the element actually hit, which is the SVG.
+    const priorTouchAction = node.style.touchAction;
+    node.style.touchAction = 'none';
+    const svg = node.querySelector('svg') as HTMLElement | null;
+    const priorSvgTouchAction = svg?.style.touchAction ?? '';
+    if (svg) svg.style.touchAction = 'none';
+
+    // Stroke-scoped scroll lock: while one finger is drawing, freeze
+    // every scrollable ancestor and the document itself, then restore
+    // their exact prior styles when the stroke ends.
+    let locked: Array<{ style: CSSStyleDeclaration; saved: SavedStyle }> | null = null;
+    const engageLock = () => {
+      if (locked) return;
+      const targets: HTMLElement[] = [];
+      let ancestor = node.parentElement;
+      while (ancestor && ancestor !== document.body && targets.length < 3) {
+        const computed = window.getComputedStyle(ancestor);
+        if (isScrollableBox({ scrollHeight: ancestor.scrollHeight, clientHeight: ancestor.clientHeight, overflowY: computed.overflowY })) {
+          targets.push(ancestor);
+        }
+        ancestor = ancestor.parentElement;
+      }
+      targets.push(document.documentElement, document.body);
+      locked = targets.map((el) => ({ style: el.style, saved: applyScrollLock(el.style) }));
+    };
+    const releaseLock = () => {
+      if (!locked) return;
+      for (const entry of [...locked].reverse()) restoreScrollLock(entry.style, entry.saved);
+      locked = null;
+    };
+
     const pointers = new Set<number>();
     let points = '';
     const local = (event: PointerEvent) => {
@@ -124,10 +159,12 @@ export function DrawingSurface({
       if (pointers.size >= 2) {
         points = '';
         setCurrent('');
+        releaseLock();
         node.style.pointerEvents = 'none';
         window.dispatchEvent(new CustomEvent('diary-draw-scroll', { detail: true }));
         return;
       }
+      engageLock();
       const spot = local(event);
       setTouching(true);
       setFinger(spot);
@@ -145,6 +182,7 @@ export function DrawingSurface({
     const up = (event: PointerEvent) => {
       const wasDrawing = pointers.size === 1 && pointers.has(event.pointerId);
       pointers.delete(event.pointerId);
+      if (pointers.size === 0) releaseLock();
       if (pointers.size < 2) {
         node.style.pointerEvents = 'auto';
         window.dispatchEvent(new CustomEvent('diary-draw-scroll', { detail: false }));
@@ -155,12 +193,29 @@ export function DrawingSurface({
       points = '';
       setCurrent('');
     };
+    // iOS Safari decides scrolling from the touch events, and a
+    // non-passive touchmove preventDefault is the reliable way to stop
+    // it mid-stroke even where touch-action is ignored (e.g. on SVG).
+    // A second finger still means "scroll", so only block single touches.
+    const blockTouchStart = (event: TouchEvent) => {
+      if (event.touches.length === 1 && event.cancelable) event.preventDefault();
+    };
+    const blockTouchMove = (event: TouchEvent) => {
+      if (pointers.size === 1 && event.cancelable) event.preventDefault();
+    };
     node.addEventListener('pointerdown', down);
+    node.addEventListener('touchstart', blockTouchStart, { passive: false });
+    node.addEventListener('touchmove', blockTouchMove, { passive: false });
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     return () => {
+      releaseLock();
+      node.style.touchAction = priorTouchAction;
+      if (svg) svg.style.touchAction = priorSvgTouchAction;
       node.removeEventListener('pointerdown', down);
+      node.removeEventListener('touchstart', blockTouchStart);
+      node.removeEventListener('touchmove', blockTouchMove);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);

@@ -26,6 +26,7 @@ import type { ColorDesign } from '../theme/designs';
 import { getProduct } from '../services/purchases';
 import { STICKERS, getPack, getSticker } from '../stickers/catalog';
 import type { ThemeId } from '../theme/themes';
+import { hasPlus } from '../logic/plus';
 
 export type DiaryData = {
   settings: Settings;
@@ -279,7 +280,7 @@ export const useDiary = create<DiaryStore>()(
         if (!sticker || sticker.unlock !== 'coins') return { ok: false, message: 'This one is not sold for coins.' };
         if (wallet.ownedStickerIds.includes(sticker.id)) return { ok: false, message: 'Already in the album.' };
         const pack = getPack(sticker.packId);
-        if (pack?.premium && !wallet.premium && !wallet.ownedPackIds.includes(pack.id)) return { ok: false, message: 'That pack is Diary Plus.' };
+        if (pack?.premium && !hasPlus(wallet) && !wallet.ownedPackIds.includes(pack.id)) return { ok: false, message: 'That pack is Diary Plus.' };
         if (isSeasonalPack(sticker.packId) && !wallet.ownedPackIds.includes(sticker.packId)) {
           const birthday = birthdayFrom(settings.birthdayMonth, settings.birthdayDay);
           if (!packOnSale(sticker.packId, shopToday(settings.debugDate), birthday)) return { ok: false, message: 'That pack is between seasons.' };

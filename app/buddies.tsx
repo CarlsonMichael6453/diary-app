@@ -12,11 +12,12 @@ import { Button, CoinPill } from '@/src/components/ui';
 import { playBuddySound } from '@/src/services/sounds';
 import { useDiary } from '@/src/store/useDiary';
 import { useTheme } from '@/src/theme/BookTheme';
+import { hasPlus, PLUS_PRICE } from '@/src/logic/plus';
 
 function outfitActionLabel(outfit: { unlock: string; price?: number }, usable: boolean, equipped: boolean): string | undefined {
   if (usable) return equipped ? 'Take off' : 'Wear';
   if (outfit.unlock === 'coins') return `Buy for ${outfit.price} coins`;
-  if (outfit.unlock === 'premium') return 'Diary Plus';
+  if (outfit.unlock === 'premium') return PLUS_PRICE;
   return undefined;
 }
 
@@ -68,7 +69,7 @@ export default function BuddiesScreen() {
           <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 12, marginTop: 4 }}>Free</Text>
         </Pressable>
         {BUDDIES.map((buddy) => {
-          const locked = buddy.premium && !wallet.premium;
+          const locked = buddy.premium && !hasPlus(wallet);
           const selected = settings.buddyId === buddy.id;
           return (
             <Pressable
@@ -79,7 +80,7 @@ export default function BuddiesScreen() {
             >
               <BuddyView buddyId={buddy.id} outfits={selected ? settings.outfitIds : []} mood="happy" streak={buddy.id === 'sprout' ? 3 : 1} writing finished={buddy.id === 'glitter'} entryCount={buddy.id === 'ghosty' ? 8 : 2} size={110} still />
               <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{buddy.name}</Text>
-              <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 12 }}>{locked ? 'Diary Plus' : 'Free'}</Text>
+              <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 12 }}>{locked ? PLUS_PRICE : 'Free'}</Text>
               <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 12 }}>{buddy.blurb}</Text>
             </Pressable>
           );
@@ -88,12 +89,12 @@ export default function BuddiesScreen() {
       <ItemPreview
         visible={palLook !== null}
         title={palLook === 'none' ? 'None' : looked?.name ?? 'Pal'}
-        detail={palLook === 'none' ? 'An empty margin. Free.' : looked?.premium && !wallet.premium ? 'Diary Plus' : 'Free'}
+        detail={palLook === 'none' ? 'An empty margin. Free.' : looked?.premium && !hasPlus(wallet) ? 'Diary Plus' : 'Free'}
         onClose={() => setPalLook(null)}
-        actionLabel={palLook === 'none' ? 'Leave the page empty' : looked?.premium && !wallet.premium ? 'See Diary Plus' : 'Choose this pal'}
+        actionLabel={palLook === 'none' ? 'Leave the page empty' : looked?.premium && !hasPlus(wallet) ? 'See Diary Plus' : 'Choose this pal'}
         onAction={() => {
           if (!palLook) return;
-          if (looked?.premium && !wallet.premium) {
+          if (looked?.premium && !hasPlus(wallet)) {
             router.push('/paywall' as Href);
             return;
           }
@@ -116,7 +117,7 @@ export default function BuddiesScreen() {
       <View style={{ gap: 8 }}>
         {OUTFITS.map((outfit) => {
           const equipped = settings.outfitIds.includes(outfit.id);
-          const price = outfit.unlock === 'coins' ? `${outfit.price} coins` : outfit.unlock === 'premium' ? 'Diary Plus' : outfit.unlock === 'free' ? 'Free' : outfit.hint;
+          const price = outfit.unlock === 'coins' ? `${outfit.price} coins` : outfit.unlock === 'premium' ? PLUS_PRICE : outfit.unlock === 'free' ? 'Free' : outfit.hint;
           return (
             <Pressable key={outfit.id} accessibilityLabel={`${outfit.name} preview`} onPress={() => setOutfitLook(outfit.id)} style={{ backgroundColor: theme.colors.card, borderRadius: 14, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <BuddyView buddyId={wearer} outfits={[outfit.id]} mood="happy" streak={2} writing finished entryCount={4} size={72} still />

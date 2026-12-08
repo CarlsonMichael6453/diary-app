@@ -8,11 +8,14 @@
     "scheme": "diaryapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.diaryapp.michael",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock your diary with Face ID.",
         "NSPhotoLibraryUsageDescription": "Add photos you choose onto a diary page."
+      },
+      "config": {
+        "usesNonExemptEncryption": true
       }
     },
     "android": {
@@ -44,7 +47,32 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Diary App adds photos you choose onto a diary page."
+          "photosPermission": "Diary App adds photos you choose onto a diary page.",
+          "cameraPermission": "Diary App uses the camera only when you take a photo for a page.",
+          "microphonePermission": "Diary App uses the microphone only while you record a voice note."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Diary App uses the microphone only while you record a voice note.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Diary App uses your location only when you add your place or the weather to a page.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": "Diary App uses motion only for shake to open your book. You can turn it off in Settings."
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Diary App uses motion only for shake to open your book. You can turn it off in Settings."
         }
       ],
       [

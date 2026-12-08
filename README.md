@@ -57,7 +57,9 @@ Six sample pages are already in the book so the calendar is not empty. They are 
 
 ## Paywall
 
-Diary Plus, coin pouches, and restore are a **mock checkout**. The button says test-buy and nothing is charged. The provider lives in `src/services/purchases.ts`. To use RevenueCat later, implement the same `PurchaseProvider` interface and return it from `getPurchaseProvider()` when a real key is present. Legendary stickers and the premium pals stay behind that entitlement. Common and rare stickers can be bought with coins. Games can drop a rare sticker, and very rarely an epic one.
+Version 1 ships with **no in-app purchases**. `PURCHASES_ENABLED` in [`src/logic/plus.ts`](src/logic/plus.ts) is `false`, so the paywall, coin pouches and the Diary Plus section in Settings are hidden, and everything Plus would unlock (Ember, Lumi, premium packs, animated styles, metallic colors) is included for everyone. That is worked out on read and never saved, so a later version can decide how to treat people who started on version 1. Coins still come from writing and the games.
+
+The checkout behind it is still a mock. The provider lives in `src/services/purchases.ts`. To sell Diary Plus later, implement the same `PurchaseProvider` interface with RevenueCat (or StoreKit directly), return it from `getPurchaseProvider()`, then set `PURCHASES_ENABLED` to `true`. Apple requires in-app purchase for unlocking features in the app.
 
 ## Privacy and a future sync
 
@@ -129,9 +131,17 @@ The form says “Your diary entries are never included.” The mail body is only
 
 ## Store review
 
-A polite “Enjoying Diary App?” can appear right after a page is saved on a writing streak of at least 3 days, or after a mini-game win (memory, a catch round with a score, or the daily spin). It does not appear at launch. Yes opens the native in-app review through `expo-store-review`. On the web that call is a no-op and the prompt says the store card opens on iOS and Android. Not really opens Send feedback.
+The store's own review card can appear right after a page is saved on a writing streak of at least 3 days, or after a mini-game win (memory, a catch round with a score, or the daily spin). It never appears at launch, and there is no question of ours in front of it: Apple and Google both ask apps to call their review card directly. It opens through `expo-store-review`. On the web that call does nothing.
 
 The last-asked time and the count are stored on the device, apart from the diary. The gap is 90 days and the cap is 3 asks. Those thresholds live next to `FEEDBACK_EMAIL` in [`src/config.ts`](src/config.ts).
+
+## Shipping to the App Store
+
+- `eas.json` has a `preview` profile (internal install) and a `production` profile that bumps the build number on the server. Build with `eas build --platform ios --profile production` and send it to TestFlight with `eas submit --platform ios`.
+- Every permission has its own explanation in `app.json`: microphone (voice notes), camera and photos (page photos), location only while in use (place and weather), and motion (shake to open). There is no background audio and no Always location.
+- The app is iPhone only for now (`supportsTablet: false`).
+- Entries can be encrypted with standard algorithms (`@noble/ciphers`), so `ITSAppUsesNonExemptEncryption` is `true`. In App Store Connect, answer that the app uses standard encryption algorithms. Apple then asks about France, and a yearly self-classification report goes to the US government.
+- New users see three short screens first: privacy, pick a pal, and choose a look.
 
 ## Tests
 

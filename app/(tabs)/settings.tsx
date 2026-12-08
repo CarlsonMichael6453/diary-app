@@ -17,6 +17,7 @@ import { useDiary } from '@/src/store/useDiary';
 import { useTheme } from '@/src/theme/BookTheme';
 import { pickSaying } from '@/src/logic/sayings';
 import { THEMES, type ThemeId } from '@/src/theme/themes';
+import { hasPlus, PURCHASES_ENABLED } from '@/src/logic/plus';
 
 const HOURS = [8, 12, 18, 20, 21, 22];
 
@@ -81,7 +82,7 @@ export default function SettingsScreen() {
       <TextInput value={settings.ownerName} onChangeText={(ownerName) => patchSettings({ ownerName })} style={input(theme)} />
 
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Book style</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>This changes the whole book and its cover. A single page can still wear something else. Animated styles are Diary Plus.</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>This changes the whole book and its cover. A single page can still wear something else.{PURCHASES_ENABLED ? ' Animated styles are Diary Plus.' : ''}</Text>
       <Button label="Design your own colors" onPress={() => router.push('/color-designer' as Href)} />
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Default font</Text>
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>This book’s writing font and ink. A page can still choose its own.</Text>
@@ -91,11 +92,11 @@ export default function SettingsScreen() {
         onFont={(fontId) => patchSettings({ fontId, books: settings.books.map((book) => book.id === settings.activeBookId ? { ...book, fontId } : book) })}
         onInk={(inkColor) => patchSettings({ inkColor, books: settings.books.map((book) => book.id === settings.activeBookId ? { ...book, inkColor } : book) })}
       />
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginTop: 6, marginBottom: 8 }}>Free patterns, or Diary Plus for motion and metallic shine.</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginTop: 6, marginBottom: 8 }}>{PURCHASES_ENABLED ? 'Free patterns, or Diary Plus for motion and metallic shine.' : 'Patterns, motion and metallic shine.'}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {THEMES.map((item) => {
           const selected = settings.themeId === item.id;
-          const locked = Boolean(item.premium) && !wallet.premium;
+          const locked = Boolean(item.premium) && !hasPlus(wallet);
           return (
             <Pressable
               key={item.id}
@@ -123,7 +124,7 @@ export default function SettingsScreen() {
               <Text style={{ fontSize: 20 }}>{item.emoji}</Text>
               <Text style={{ color: item.colors.paperInk, fontFamily: item.display, fontSize: 18 }}>{item.name}</Text>
               <Text style={{ color: item.colors.paperSoft, fontFamily: item.body, fontSize: 12 }}>{item.tagline}</Text>
-              {item.premium ? <Text style={{ color: item.colors.accent, fontFamily: item.body, fontSize: 12, marginTop: 4 }}>{item.motion && item.motion !== 'none' ? 'Animated · Plus' : 'Plus'}</Text> : null}
+              {item.premium && (PURCHASES_ENABLED || (item.motion && item.motion !== 'none')) ? <Text style={{ color: item.colors.accent, fontFamily: item.body, fontSize: 12, marginTop: 4 }}>{item.motion && item.motion !== 'none' ? (PURCHASES_ENABLED ? 'Animated · Plus' : 'Animated') : 'Plus'}</Text> : null}
             </Pressable>
           );
         })}
@@ -205,11 +206,15 @@ export default function SettingsScreen() {
         )}
       </View>
 
-      <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Diary Plus</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{wallet.premium ? 'Unlocked on this device (test purchase).' : 'Premium packs, Ember, Lumi, and the animated book styles are locked. Purchases here are mock only.'}</Text>
-      <View style={{ marginTop: 8 }}>
-        <Button label={wallet.premium ? 'See Diary Plus' : 'Open the paywall'} onPress={() => router.push('/paywall' as Href)} />
-      </View>
+      {PURCHASES_ENABLED ? (
+        <>
+          <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Diary Plus</Text>
+          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{wallet.premium ? 'Unlocked on this device (test purchase).' : 'Premium packs, Ember, Lumi, and the animated book styles are locked. Purchases here are mock only.'}</Text>
+          <View style={{ marginTop: 8 }}>
+            <Button label={wallet.premium ? 'See Diary Plus' : 'Open the paywall'} onPress={() => router.push('/paywall' as Href)} />
+          </View>
+        </>
+      ) : null}
 
       <SeasonSettings />
 

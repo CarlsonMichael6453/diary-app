@@ -3,6 +3,7 @@ import { isSeasonalPack, packOnSale, shopToday } from './seasons';
 import { STICKERS, getPack, stickersInPack } from '../stickers/catalog';
 import type { PackDef, StickerDef } from '../stickers/types';
 import type { Wallet } from '../models/types';
+import { hasPlus } from './plus';
 
 export type PackOffer = { kind: 'free' | 'coins' | 'premium'; coins: number };
 
@@ -57,7 +58,7 @@ export function applyPackPurchase(
     return { ok: false, message: 'That pack is between seasons.' };
   }
   const offer = packOffer(pack);
-  if (offer.kind === 'premium' && !wallet.premium) return { ok: false, message: 'That pack is Diary Plus.' };
+  if (offer.kind === 'premium' && !hasPlus(wallet)) return { ok: false, message: 'That pack is Diary Plus.' };
   if (wallet.ownedPackIds.includes(pack.id) || offer.kind === 'free') {
     return { ok: false, message: 'You already have this pack.' };
   }

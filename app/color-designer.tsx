@@ -24,6 +24,7 @@ import {
   type MotionId,
   type PatternId,
 } from '@/src/theme/designs';
+import { hasPlus, PURCHASES_ENABLED } from '@/src/logic/plus';
 
 const HUES = [0, 18, 36, 52, 72, 110, 150, 190, 215, 250, 285, 325];
 
@@ -32,7 +33,7 @@ export default function ColorDesignerScreen() {
   const target = params.target === 'page' ? 'page' : 'book';
   const entryId = typeof params.entry === 'string' ? params.entry : '';
   const theme = useTheme();
-  const premium = useDiary((state) => state.wallet.premium);
+  const premium = useDiary((state) => hasPlus(state.wallet));
   const settings = useDiary((state) => state.settings);
   const setBookDesign = useDiary((state) => state.setBookDesign);
   const offerPageDesign = useDiary((state) => state.offerPageDesign);
@@ -85,7 +86,7 @@ export default function ColorDesignerScreen() {
     <Screen>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36, marginTop: 8 }}>Color designer</Text>
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>
-        Patterns are free. Moving designs and metallic shine are Diary Plus. Nothing leaves this device.
+        {PURCHASES_ENABLED ? 'Patterns are free. Moving designs and metallic shine are Diary Plus. ' : 'Patterns, moving designs and metallic shine. '}Nothing leaves this device.
       </Text>
 
       <View style={{ flexDirection: 'row', gap: 16, marginTop: 16, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -199,7 +200,7 @@ function Choice({
     <Pressable onPress={onPress} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: selected ? theme.colors.accent : theme.colors.chip, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       {swatch ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: swatch }} /> : null}
       <Text style={{ color: selected ? theme.colors.onAccent : theme.colors.chipInk, fontFamily: theme.body }}>{label}</Text>
-      {plus ? <Text style={{ color: selected ? theme.colors.onAccent : theme.colors.accent, fontFamily: theme.body, fontSize: 12 }}>Plus</Text> : null}
+      {plus && PURCHASES_ENABLED ? <Text style={{ color: selected ? theme.colors.onAccent : theme.colors.accent, fontFamily: theme.body, fontSize: 12 }}>Plus</Text> : null}
     </Pressable>
   );
 }

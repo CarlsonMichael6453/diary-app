@@ -1,4 +1,5 @@
 import type { MoodId } from '../data/moods';
+import { hasPlus } from '../logic/plus';
 
 /**
  * Adding a buddy:
@@ -451,6 +452,6 @@ export function canEquipOutfit(
 ): boolean {
   if (outfit.unlock === 'free') return true;
   if (wallet.ownedOutfitIds.includes(outfit.id)) return true;
-  if (outfit.unlock === 'premium' && wallet.premium) return true;
+  if (outfit.unlock === 'premium' && hasPlus(wallet)) return true;
   return false;
 }

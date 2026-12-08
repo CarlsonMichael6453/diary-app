@@ -22,10 +22,8 @@ export function useReviewMoment() {
   const consider = useCallback(async (moment: ReviewMoment, writingStreak?: number, savedEntryCount?: number) => {
     if (visibleRef.current) return;
     const show = await offerReview(moment, writingStreak, savedEntryCount);
-    if (show && mounted.current) {
-      visibleRef.current = true;
-      setVisible(true);
-    }
+    // App Store and Google Play rules: open the store's own review card, with no question of ours first.
+    if (show && mounted.current) await requestStoreReview();
   }, []);
 
   const hide = useCallback(() => {

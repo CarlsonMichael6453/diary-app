@@ -102,6 +102,7 @@ export default function RootLayout() {
     if (!hydrated) return;
     setVaultEncryption(encryptAtRest);
     void useDiary.getState().migratePhotos();
+    void useDiary.getState().migrateVoiceNotes();
   }, [hydrated, encryptAtRest]);
   const fontsReady = useFirstPaintFonts(hydrated);
 

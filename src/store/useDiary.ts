@@ -3,7 +3,11 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { hasInlineBase64Photos, migrateBookPhotos } from '../logic/photoRefs';
+import { Platform } from 'react-native';
+
 import { pruneUnusedPhotos, savePhotoDataUrl } from '../services/photoStorage';
+import { pruneUnusedVoiceNotes, saveVoiceNote } from '../services/voiceStorage';
+import { applyVoiceReplacements, storeVoiceNotes, voiceNeedsStoring } from '../logic/voiceRefs';
 import { vaultStorage } from '../services/vault';
 
 import { canEquipOutfit, getOutfit } from '../buddies/catalog';
@@ -204,6 +208,8 @@ type DiaryStore = DiaryData & {
   pageDesignSeed: ColorDesign | null;
   pageDesignTicket: { token: number; entryId: string; design: ColorDesign | null } | null;
   migratePhotos: () => Promise<void>;
+  /** Stores voice notes a backup carried inline, and old recordings still in a phone's cache, behind `diary-voice://` references. */
+  migrateVoiceNotes: () => Promise<void>;
 };
 
 function asSnapshot(value: unknown): Snapshot | null {
@@ -214,6 +220,7 @@ function asSnapshot(value: unknown): Snapshot | null {
 }
 
 let inflightPhotoMigration: Promise<void> | null = null;
+let inflightVoiceMigration: Promise<void> | null = null;
 
 export const useDiary = create<DiaryStore>()(
   persist(
@@ -246,6 +253,7 @@ export const useDiary = create<DiaryStore>()(
         set((state) => ({ entries: state.entries.filter((entry) => entry.id !== id) }));
         const next = get();
         void pruneUnusedPhotos(next.entries, next.settings.room);
+        void pruneUnusedVoiceNotes(next.entries);
       },
       patchSettings: (patch) => set((state) => ({ settings: { ...state.settings, ...patch } })),
       setBuddy: (buddyId) => set((state) => ({ settings: { ...state.settings, buddyId } })),
@@ -395,12 +403,14 @@ export const useDiary = create<DiaryStore>()(
           wallet: { ...defaultWallet(), ...snapshot.wallet },
         });
         void get().migratePhotos();
+        void get().migrateVoiceNotes();
         return { ok: true, message: 'Backup restored on this device.' };
       },
       resetBook: () => {
         set(initialData());
         const next = get();
         void pruneUnusedPhotos(next.entries, next.settings.room);
+        void pruneUnusedVoiceNotes(next.entries);
       },
       setActiveBook: (bookId) =>
         set((state) => {
@@ -492,6 +502,18 @@ export const useDiary = create<DiaryStore>()(
           inflightPhotoMigration = null;
         });
         return inflightPhotoMigration;
+      },
+      migrateVoiceNotes: async () => {
+        if (inflightVoiceMigration) return inflightVoiceMigration;
+        inflightVoiceMigration = (async () => {
+          const entries = get().entries;
+          if (!entries.some((entry) => voiceNeedsStoring(entry.voiceNote, Platform.OS))) return;
+          const { replacements } = await storeVoiceNotes(entries, Platform.OS, saveVoiceNote);
+          if (replacements.size > 0) set((state) => ({ entries: applyVoiceReplacements(state.entries, replacements) }));
+        })().finally(() => {
+          inflightVoiceMigration = null;
+        });
+        return inflightVoiceMigration;
       },
       snapshot: () => {
         const { settings, entries, wallet } = get();

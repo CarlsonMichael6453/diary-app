@@ -36,8 +36,10 @@ export function importedMessage(count: number, source: string): string {
 }
 
 /** The notice after a backup file is saved, including photos that could not be read. */
-export function backupSavedMessage(saved: string, photos: number, missing: number): string {
+export function backupSavedMessage(saved: string, photos: number, missing: number, voices = 0, voicesMissing = 0): string {
   const carried = photos > 0 ? ` ${photos} ${photos === 1 ? 'photo is' : 'photos are'} inside it.` : '';
   const lost = missing > 0 ? ` ${missing} ${missing === 1 ? 'photo' : 'photos'} could not be read on this device and stayed out.` : '';
-  return `${saved}${carried}${lost}`;
+  const spoken = voices > 0 ? ` ${voices} ${voices === 1 ? 'voice note is' : 'voice notes are'} inside it.` : '';
+  const silent = voicesMissing > 0 ? ` ${voicesMissing} ${voicesMissing === 1 ? 'voice note' : 'voice notes'} could not be read on this device and stayed out.` : '';
+  return `${saved}${carried}${lost}${spoken}${silent}`;
 }

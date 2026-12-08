@@ -6,6 +6,8 @@ These notes transcribe the license stated on each source page. They are not lega
 
 Processing applied to every file: 50 Hz high-pass, trim to one page turn (~0.7–1.5 s), short fade in/out, peak-limited to about −1.5 dBTP, exported as 160 kbps stereo MP3. `real-3-heavy-thick-paper.mp3` also received light FFT denoise for residual hiss.
 
+Second pass (December 2026), applied to the 15 shipped files: the quiet lead-in before each turn was cut to 4 ms with a 4 ms fade-in (some had up to 86 ms, which made the sound trail the finger), a look-ahead peak limiter took the sharpest transients under −1.5 dBFS, and every file was leveled to the same loudness (−15.4 LUFS over the loudest 200 ms) before the 160 kbps stereo MP3 export. Before this pass the turns differed by about 6 dB.
+
 ---
 
 ## real-1-slow-journal.mp3

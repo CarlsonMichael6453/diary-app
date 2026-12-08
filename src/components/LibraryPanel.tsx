@@ -125,7 +125,7 @@ export function LibraryPanel() {
     <View style={{ gap: 8, marginTop: 8 }}>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26 }}>Backup</Text>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>
-        Last backup: {settings.lastBackupAt ? settings.lastBackupAt.slice(0, 16).replace('T', ' ') : 'never'}
+        {`Last backup: ${settings.lastBackupAt ? settings.lastBackupAt.slice(0, 16).replace('T', ' ') : 'never'}`}
       </Text>
       {due ? <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>It has been a while. A backup file is the copy you can restore.</Text> : null}
       <FieldLabel>Optional passphrase. It locks a new backup and opens a locked one.</FieldLabel>

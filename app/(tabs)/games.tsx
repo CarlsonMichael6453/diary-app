@@ -22,7 +22,8 @@ export default function GamesScreen() {
   const theme = useTheme();
   const wallet = useDiary((state) => state.wallet);
   const entries = useDiary((state) => state.entries);
-  const claimLogin = useDiary((state) => state.claimLogin);
+  const peekLoginReward = useDiary((state) => state.peekLoginReward);
+  const collectLoginReward = useDiary((state) => state.collectLoginReward);
   const [reward, setReward] = useState<ResolvedReward | null>(null);
   const [note, setNote] = useState('');
   const today = todayKey();
@@ -43,12 +44,22 @@ export default function GamesScreen() {
           {progress.claimed ? `Day ${progress.nextStreak} is already open.` : `Day ${progress.nextStreak} of the visit ribbon is waiting.`}
         </Text>
         {note ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{note}</Text> : null}
-        {reward ? <RewardCard reward={reward} onClose={() => setReward(null)} /> : null}
+        {reward ? (
+          <RewardCard
+            reward={reward}
+            onClose={() => {
+              // The gift is only granted now, on Collect — opening the card
+              // just shows what is inside.
+              collectLoginReward(reward);
+              setReward(null);
+            }}
+          />
+        ) : null}
         {!progress.claimed && !reward ? (
           <Button
             label="Open today’s gift"
             onPress={() => {
-              const result = claimLogin();
+              const result = peekLoginReward();
               if (!result.ok || !result.reward) {
                 setNote(result.message ?? 'Nothing to open.');
                 return;

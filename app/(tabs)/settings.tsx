@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { getBuddy } from '@/src/buddies/catalog';
 import { FontFields } from '@/src/components/FontFields';
@@ -183,7 +183,7 @@ export default function SettingsScreen() {
       <View style={{ gap: 8, marginBottom: 8 }}>
         <ToggleRow
           label="Lock when the diary opens"
-          hint="Off: the cover shows for a moment, then opens."
+          hint={settings.lockOnOpen ? 'On: the book stays shut until you open it — with your passcode, if you set one.' : 'Off: the cover shows for a moment, then opens on its own.'}
           value={Boolean(settings.lockOnOpen)}
           onChange={(lockOnOpen) => patchSettings({ lockOnOpen })}
         />
@@ -241,7 +241,11 @@ export default function SettingsScreen() {
       <Button label="Send feedback" tone="ghost" onPress={() => router.push('/feedback' as Href)} />
 
       {pinMode !== 'off' ? (
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.colors.bg, padding: 20, justifyContent: 'center' }}>
+        // A Modal, not an absolutely-positioned view: inside the scrolling
+        // page an absolute sheet anchors to the whole scroll height, so its
+        // keypad landed off-screen whenever Settings was scrolled down.
+        <Modal visible transparent={false} animationType="fade" onRequestClose={() => setPinMode('off')}>
+        <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: 20, justifyContent: 'center' }}>
           <PasscodePad
             title={pinMode === 'confirm' ? 'Repeat it' : pinMode === 'unlock-off' || pinMode === 'change' ? 'Current passcode' : 'Choose a passcode'}
             subtitle="Four digits. They stay on this device."
@@ -260,7 +264,9 @@ export default function SettingsScreen() {
                   return;
                 }
                 await savePasscode(pin);
-                patchSettings({ lockEnabled: true });
+                // Saving a passcode turns lock-on-open on too — otherwise the
+                // notice below would promise a lock that never happens.
+                patchSettings({ lockEnabled: true, lockOnOpen: true });
                 setPinMode('off');
                 setNotice('Passcode saved. The book locks the next time it opens.');
                 return;
@@ -291,6 +297,7 @@ export default function SettingsScreen() {
           />
           <Button label="Cancel" tone="ghost" onPress={() => setPinMode('off')} />
         </View>
+        </Modal>
       ) : null}
 
       {confirm ? (

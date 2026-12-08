@@ -115,8 +115,31 @@ export default function MemoryScreen() {
         {deck.map((card, index) => {
           const faceUp = open.includes(index) || matched.includes(card.key);
           return (
-            <Pressable key={card.uid} onPress={() => tap(index)} style={{ width: '22%', aspectRatio: 1, borderRadius: 14, backgroundColor: faceUp ? 'transparent' : theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              {faceUp ? <StickerView stickerId={card.stickerId} size={58} /> : <Text style={{ color: theme.colors.onAccent, fontFamily: theme.display, fontSize: 22 }}>?</Text>}
+            <Pressable
+              key={card.uid}
+              onPress={() => tap(index)}
+              style={{
+                width: '22%',
+                aspectRatio: 1,
+                borderRadius: 14,
+                // A face-up card keeps its own filled cell (themed card colour)
+                // and clips its sticker to the cell, so the flipped face can
+                // never render detached or floating outside the grid.
+                backgroundColor: faceUp ? theme.colors.card : theme.colors.accent,
+                borderWidth: faceUp ? 2 : 0,
+                borderColor: theme.colors.accent,
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+              }}
+            >
+              {faceUp ? (
+                <View style={{ width: '78%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                  <StickerView stickerId={card.stickerId} size={58} />
+                </View>
+              ) : (
+                <Text style={{ color: theme.colors.onAccent, fontFamily: theme.display, fontSize: 22 }}>?</Text>
+              )}
             </Pressable>
           );
         })}

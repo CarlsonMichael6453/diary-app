@@ -18,7 +18,7 @@ import * as Font from 'expo-font';
 import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -114,28 +114,40 @@ export default function RootLayout() {
     // Branded loading state instead of a blank screen while fonts load and
     // the on-device diary hydrates. Colors mirror the static shell in
     // app/+html.tsx so the hand-off between the two is seamless.
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#FFF1F4', padding: 24 }}>
-        <Text style={{ fontSize: 36, fontWeight: '700', color: '#43303B' }}>Diary</Text>
-        <ActivityIndicator color="#C2557A" />
-        <Text style={{ fontSize: 15, color: '#96707F' }}>Opening your diary…</Text>
-      </View>
-    );
+    return <BrandedLoading label="Opening your diary…" full />;
   }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <BookThemeProvider>
-        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
-        </Stack>
+        {/*
+          On the web each route is its own download. Without a Suspense
+          boundary the router paints a blank grey page while a route chunk
+          loads (some took 5+ seconds and looked broken); with one, the
+          reader sees the branded loading page instead.
+        */}
+        <Suspense fallback={<BrandedLoading label="Turning the page…" />}>
+          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
+          </Stack>
+        </Suspense>
         <SoundRoutes />
         <LockOverlay />
         <WelcomeOverlay />
       </BookThemeProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+function BrandedLoading({ label, full = false }: { label: string; full?: boolean }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#FFF1F4', padding: 24 }}>
+      {full ? <Text style={{ fontSize: 36, fontWeight: '700', color: '#43303B' }}>Diary</Text> : null}
+      <ActivityIndicator color="#C2557A" />
+      <Text style={{ fontSize: 15, color: '#96707F' }}>{label}</Text>
+    </View>
   );
 }

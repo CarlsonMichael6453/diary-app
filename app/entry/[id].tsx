@@ -262,6 +262,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pageSize, setPageSize] = useState({ width: 0, height: 0 });
   const [toast, setToast] = useState('');
+  const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
   const [celebrate, setCelebrate] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [styleTab, setStyleTab] = useState<'decorate' | 'theme' | 'palette' | null>(null);
@@ -374,11 +375,11 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
   const saved = entries.some((entry) => entry.id === draft.id);
 
   function openSibling() {
-    const bookId = draft.bookId ?? settings.activeBookId;
-    const sibling = blank(draft.date, bookId);
-    upsertEntry({ ...draft, updatedAt: Date.now(), sample: false });
-    upsertEntry({ ...sibling, updatedAt: Date.now() + 1, sample: false });
-    router.push(`/entry/${sibling.id}` as Href);
+    // A new page starts as an unsaved draft: it is only written to the book
+    // once the writer puts something on it. (This used to upsert the blank
+    // sibling immediately, so a stray tap left an "Untitled page" behind.)
+    if (pageNeedsSave(draft)) upsertEntry({ ...draft, updatedAt: Date.now(), sample: false });
+    router.push(`/entry/new?date=${draft.date}` as Href);
   }
 
   const signature = useMemo(() => JSON.stringify(draft), [draft]);
@@ -396,11 +397,14 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
     }
     if (!pageNeedsSave(draft)) {
       savedSig.current = signature;
+      setSaveState('saved');
       return;
     }
+    setSaveState('saving');
     const handle = setTimeout(() => {
       const bonus = upsertEntry({ ...draft, updatedAt: Date.now(), sample: false });
       savedSig.current = signature;
+      setSaveState('saved');
       if (bonus > 0) {
         setToast(`Saved. +${bonus} coins for writing.`);
         setCelebrate(true);
@@ -570,7 +574,7 @@ function updateSticker(next: StickerPlacement) {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 12, paddingBottom: 8, zIndex: 220 }}>
         <FadeChrome hidden={deep} style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable onPress={goBack} accessibilityLabel="Back"><Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16 }}>‹ Back</Text></Pressable>
+            <Pressable onPress={goBack} accessibilityLabel="Back"><Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16 }}>‹ Back to book</Text></Pressable>
             <Pressable onPress={() => router.navigate('/')} accessibilityLabel="Home"><Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16 }}>Home</Text></Pressable>
             <DeviceLock saved={saved} />
             <Pressable onPress={() => setConfirmDelete(true)}><Text style={{ color: theme.colors.danger, fontFamily: theme.body }}>Delete</Text></Pressable>
@@ -578,6 +582,9 @@ function updateSticker(next: StickerPlacement) {
         </FadeChrome>
         <DeepWritingButton on={deep} onPress={() => setDeep(!deep)} />
       </View>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 12, textAlign: 'center', marginBottom: 4 }}>
+        {saveState === 'saving' ? 'Saving…' : saved ? 'Saved ✓ on this device' : 'New page — it saves itself as you write'}
+      </Text>
       {toast ? <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 12, textAlign: 'center', marginBottom: 4 }}>{toast}</Text> : null}
       <ScrollView
         ref={scrollRef as never}

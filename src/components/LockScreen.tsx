@@ -8,7 +8,8 @@ import { biometricAvailable, unlockWithBiometric } from '../services/biometrics'
 import { bookOpenStyle } from '../logic/bookOpen';
 import { playBookOpen, warmBookOpen } from '../services/sounds';
 import { describeWait } from '../logic/lockout';
-import { verifyPasscode } from '../services/secure';
+import { clearPasscode, verifyPasscode } from '../services/secure';
+import { Confirm } from './ui';
 import { useReduceMotion } from '../theme/useReduceMotion';
 import { useTheme } from '../theme/BookTheme';
 import { useDiary } from '../store/useDiary';
@@ -108,6 +109,7 @@ export function LockOverlay() {
   const screen = useWindowDimensions();
   const coverWidth = Math.round(Math.min(screen.width - 48, (screen.height - 230) / 1.35, 300));
   const [open, setOpen] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const [unlatched, setUnlatched] = useState(false);
   const [bio, setBio] = useState(false);
   const swing = useRef(new Animated.Value(0)).current;
@@ -277,6 +279,9 @@ export function LockOverlay() {
               <Text style={{ color: theme.colors.accent, fontFamily: theme.body, fontSize: 16, textAlign: 'center' }}>Use Face ID or fingerprint</Text>
             </Pressable>
           ) : null}
+          <Pressable onPress={() => setForgot(true)} style={{ marginTop: 10 }} accessibilityRole="button" accessibilityLabel="Forgot passcode?">
+            <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 15, textAlign: 'center', textDecorationLine: 'underline' }}>Forgot passcode?</Text>
+          </Pressable>
         </View>
       ) : lockOnOpen ? (
         <View style={{ marginTop: 18, alignItems: 'center', gap: 8, width: '100%', maxWidth: 420 }}>
@@ -291,6 +296,21 @@ export function LockOverlay() {
       ) : (
         <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginTop: 16 }}>Opening…</Text>
       )}
+      {forgot ? (
+        <Confirm
+          title="Remove the passcode?"
+          body="This takes the lock off the book and opens it. Your diary pages, stickers and coins all stay — only the passcode is removed. Anyone who can open this device could then read the diary until you set a new passcode in Settings."
+          confirmLabel="Remove passcode and open"
+          danger
+          onCancel={() => setForgot(false)}
+          onConfirm={async () => {
+            await clearPasscode();
+            useDiary.getState().patchSettings({ lockEnabled: false, biometricsEnabled: false });
+            setForgot(false);
+            openBook();
+          }}
+        />
+      ) : null}
     </View>
   );
 }

@@ -278,7 +278,7 @@ export function DrawingToolbar({
           <Text style={{ color: '#FFFDF8', fontWeight: '700' }}>Done drawing</Text>
         </Pressable>
       </View>
-      <HorizontalStrip contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
+      <HorizontalStrip contentContainerStyle={{ gap: 6, paddingVertical: 2, paddingLeft: 2, paddingRight: 16 }}>
         {DRAW_COLORS.map((swatch) => (
           <Pressable key={swatch} accessibilityLabel={`Pen color ${DRAW_COLORS.indexOf(swatch) + 1}`} onPress={() => { onErase(false); onColor(swatch); }} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: swatch, borderWidth: !erase && color === swatch ? 3 : 1, borderColor: !erase && color === swatch ? '#111111' : '#FFFFFF' }} />
         ))}

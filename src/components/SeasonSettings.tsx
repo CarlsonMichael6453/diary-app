@@ -73,7 +73,7 @@ export function SeasonSettings() {
       />
       <Button label="Clear birthday" tone="ghost" onPress={() => { setDayText(''); patchSettings({ birthdayMonth: null, birthdayDay: null }); }} />
       <FieldLabel>Shop date for testing</FieldLabel>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>The shop thinks today is {shop}. Pages still use the real date.</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{`The shop thinks today is ${shop}. Pages still use the real date.`}</Text>
       <TextInput
         value={draft}
         onChangeText={setDraft}

@@ -13,7 +13,8 @@ import { vaultStorage } from '../services/vault';
 import { canEquipOutfit, getOutfit } from '../buddies/catalog';
 import { addDays, todayKey } from '../logic/dates';
 import { uid } from '../logic/id';
-import { packOffer, rewardPoolFor } from '../logic/packs';
+import { applyPackPurchase, rewardPoolFor } from '../logic/packs';
+import { mergeDiaryData } from '../logic/syncMerge';
 import { LOGIN_REWARDS, resolveReward, streakOutfitIds, writingBonus, type ResolvedReward } from '../logic/rewards';
 import { birthdayFrom, isSeasonalPack, packOnSale, shopToday } from '../logic/seasons';
 import { loginProgress } from '../logic/streak';
@@ -23,7 +24,7 @@ import { restoreSavedDesigns } from '../logic/savedDesigns';
 import { defaultRoom } from '../room/edit';
 import type { ColorDesign } from '../theme/designs';
 import { getProduct } from '../services/purchases';
-import { STICKERS, getPack, getSticker, stickersInPack } from '../stickers/catalog';
+import { STICKERS, getPack, getSticker } from '../stickers/catalog';
 import type { ThemeId } from '../theme/themes';
 
 export type DiaryData = {
@@ -191,6 +192,8 @@ type DiaryStore = DiaryData & {
   buyOutfit: (outfitId: string) => Result;
   grantReward: (reward: ResolvedReward, game?: 'memory' | 'catch') => void;
   claimLogin: () => Result;
+  peekLoginReward: () => Result;
+  collectLoginReward: (reward: ResolvedReward) => Result;
   markSpin: (date: string) => void;
   applyPurchase: (productId: string) => Result;
   restorePremium: () => boolean;
@@ -292,28 +295,13 @@ export const useDiary = create<DiaryStore>()(
         return { ok: true, message: `${sticker.name} is yours.` };
       },
       buyPack: (packId) => {
-        const pack = getPack(packId);
         const wallet = get().wallet;
         const settings = get().settings;
-        if (!pack) return { ok: false, message: 'That pack is not in the shop.' };
-        if (pack.seasonal) {
-          const birthday = birthdayFrom(settings.birthdayMonth, settings.birthdayDay);
-          if (!packOnSale(pack.id, shopToday(settings.debugDate), birthday)) return { ok: false, message: 'That pack is between seasons.' };
-        }
-        const offer = packOffer(pack);
-        if (offer.kind === 'premium' && !wallet.premium) return { ok: false, message: 'That pack is Diary Plus.' };
-        if (wallet.ownedPackIds.includes(pack.id) || offer.kind === 'free') return { ok: false, message: 'You already have this pack.' };
-        if (offer.kind === 'coins' && wallet.coins < offer.coins) return { ok: false, message: `You need ${offer.coins} coins.` };
-        const ids = stickersInPack(pack.id).map((sticker) => sticker.id);
-        set({
-          wallet: {
-            ...wallet,
-            coins: offer.kind === 'coins' ? wallet.coins - offer.coins : wallet.coins,
-            ownedPackIds: [...wallet.ownedPackIds, pack.id],
-            ownedStickerIds: Array.from(new Set([...wallet.ownedStickerIds, ...ids])),
-          },
-        });
-        return { ok: true, message: `${pack.name} is in the sticker book.` };
+        const birthday = birthdayFrom(settings.birthdayMonth, settings.birthdayDay);
+        const result = applyPackPurchase(packId, wallet, { today: shopToday(settings.debugDate), birthday });
+        if (!result.ok) return { ok: false, message: result.message };
+        set({ wallet: result.wallet });
+        return { ok: true, message: result.message };
       },
       buyOutfit: (outfitId) => {
         const outfit = getOutfit(outfitId);
@@ -349,7 +337,9 @@ export const useDiary = create<DiaryStore>()(
             },
           };
         }),
-      claimLogin: () => {
+      peekLoginReward: () => {
+        // Shows the gift without granting it: the coins and sticker land only
+        // when the reader taps Collect (collectLoginReward).
         const today = todayKey();
         const wallet = get().wallet;
         const settings = get().settings;
@@ -358,17 +348,29 @@ export const useDiary = create<DiaryStore>()(
         const draft = LOGIN_REWARDS[progress.dayIndex];
         const birthday = birthdayFrom(settings.birthdayMonth, settings.birthdayDay);
         const reward = resolveReward(draft, rewardPoolFor(settings.debugDate, birthday), wallet.ownedStickerIds, wallet.ownedOutfitIds);
+        return { ok: true, reward, message: reward.detail };
+      },
+      collectLoginReward: (reward) => {
+        const today = todayKey();
+        const wallet = get().wallet;
+        const progress = loginProgress(wallet.lastLoginDate, wallet.loginStreak, today);
+        if (progress.claimed) return { ok: false, message: 'Today’s visit gift is already open.' };
         set({
           wallet: {
             ...wallet,
             coins: wallet.coins + reward.coins,
             loginStreak: progress.nextStreak,
             lastLoginDate: today,
-            ownedStickerIds: reward.stickerId ? [...wallet.ownedStickerIds, reward.stickerId] : wallet.ownedStickerIds,
-            ownedOutfitIds: reward.outfitId ? [...wallet.ownedOutfitIds, reward.outfitId] : wallet.ownedOutfitIds,
+            ownedStickerIds: reward.stickerId ? Array.from(new Set([...wallet.ownedStickerIds, reward.stickerId])) : wallet.ownedStickerIds,
+            ownedOutfitIds: reward.outfitId ? Array.from(new Set([...wallet.ownedOutfitIds, reward.outfitId])) : wallet.ownedOutfitIds,
           },
         });
         return { ok: true, reward, message: reward.detail };
+      },
+      claimLogin: () => {
+        const peeked = get().peekLoginReward();
+        if (!peeked.ok || !peeked.reward) return peeked;
+        return get().collectLoginReward(peeked.reward);
       },
       markSpin: (date) => set((state) => ({ wallet: { ...state.wallet, lastSpinDate: date } })),
       applyPurchase: (productId) => {
@@ -537,6 +539,38 @@ export const useDiary = create<DiaryStore>()(
     },
   ),
 );
+
+/**
+ * Cross-tab sync (web): zustand/persist writes the whole diary on every
+ * change, so a second open tab used to silently overwrite the first tab's
+ * coins, purchases and pal choice with its stale copy. When another tab
+ * writes, merge its snapshot into this tab instead of clobbering or being
+ * clobbered. Encrypted-at-rest snapshots (`enc1:`) are skipped — the other
+ * tab's own copy is already correct there.
+ */
+if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'diary-app-v1' || !event.newValue || event.newValue.startsWith('enc1:')) return;
+    try {
+      const parsed = JSON.parse(event.newValue) as { state?: Partial<DiaryData> };
+      const incoming = parsed.state;
+      if (!incoming || !incoming.settings || !incoming.wallet || !Array.isArray(incoming.entries)) return;
+      const current = useDiary.getState();
+      const local: DiaryData = { settings: current.settings, entries: current.entries, wallet: current.wallet };
+      if (JSON.stringify(local) === JSON.stringify(incoming)) return;
+      const merged = mergeDiaryData(local, {
+        settings: { ...defaultSettings(), ...incoming.settings },
+        entries: incoming.entries,
+        wallet: { ...defaultWallet(), ...incoming.wallet },
+      });
+      if (JSON.stringify(merged) !== JSON.stringify(local)) {
+        useDiary.setState(merged);
+      }
+    } catch {
+      // A half-written or foreign value is not worth disturbing the diary for.
+    }
+  });
+}
 
 export function useHydrated(): boolean {
   const [ready, setReady] = useState(useDiary.persist.hasHydrated());

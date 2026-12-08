@@ -79,7 +79,7 @@ export default function CatchScreen() {
       const good = Math.random() > 0.22;
       const sticker = POOL[Math.floor(Math.random() * POOL.length)];
       setItems((current) => [...current, { id: uid('fall'), x: 8 + Math.random() * 78, y: 0, good, stickerId: good ? sticker?.id : undefined }]);
-    }, 700);
+    }, 600);
     return () => {
       clearInterval(clock);
       clearInterval(timer);
@@ -107,13 +107,13 @@ export default function CatchScreen() {
       </View>
       {!running && !reward ? (
         <View style={{ marginTop: 24, gap: 12 }}>
-          <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16 }}>Tap the stickers. Leave the ink blots alone. You have {CATCH_ROUND_SECONDS} seconds.</Text>
+          <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16 }}>{`Tap the stickers. Leave the ink blots alone. You have ${CATCH_ROUND_SECONDS} seconds.`}</Text>
           <Pressable onPress={start} style={{ backgroundColor: theme.colors.accent, borderRadius: theme.radius, padding: 14, alignItems: 'center' }}>
             <Text style={{ color: theme.colors.onAccent, fontFamily: theme.body }}>Start</Text>
           </Pressable>
         </View>
       ) : null}
-      <View style={{ marginTop: 12, height: FIELD, borderRadius: theme.radius, backgroundColor: theme.colors.card, overflow: 'hidden' }}>
+      <View style={{ marginTop: 12, height: FIELD, width: '100%', maxWidth: 560, alignSelf: 'center', borderRadius: theme.radius, backgroundColor: theme.colors.card, overflow: 'hidden' }}>
         {items.map((item) => (
           <Pressable
             key={item.id}
@@ -135,7 +135,7 @@ export default function CatchScreen() {
             }}
             style={{ position: 'absolute', left: `${item.x}%`, top: item.y }}
           >
-            {item.good && item.stickerId ? <StickerView stickerId={item.stickerId} size={52} /> : <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#2C2433' }} />}
+            {item.good && item.stickerId ? <StickerView stickerId={item.stickerId} size={64} /> : <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#2C2433' }} />}
           </Pressable>
         ))}
       </View>

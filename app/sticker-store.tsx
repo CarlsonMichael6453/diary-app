@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Screen } from '@/src/components/Screen';
@@ -16,6 +17,7 @@ export default function StickerStoreScreen() {
   const wallet = useDiary((state) => state.wallet);
   const settings = useDiary((state) => state.settings);
   const buyPack = useDiary((state) => state.buyPack);
+  const [note, setNote] = useState('');
   const today = shopToday(settings.debugDate);
   const birthday = birthdayFrom(settings.birthdayMonth, settings.birthdayDay);
   const open = openSeasons(today, birthday);
@@ -27,6 +29,7 @@ export default function StickerStoreScreen() {
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36, marginTop: 8 }}>Sticker packs</Text>
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>Coins or Diary Plus. Nothing is charged. Seasonal packs return every year, and owned stickers stay.</Text>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 8 }}>{wallet.coins} coins{settings.debugDate ? ` · shop date ${today}` : ''}</Text>
+      {note ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 8, backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 10 }}>{note}</Text> : null}
 
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 28, marginTop: 18 }}>Seasonal</Text>
       {open.length === 0 ? <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>Nothing seasonal is in the shop this week.</Text> : null}
@@ -34,7 +37,7 @@ export default function StickerStoreScreen() {
         {open.map((slot) => {
           const pack = getPack(slot.packId);
           if (!pack) return null;
-          return <PackCard key={slot.packId} pack={pack} slot={slot} owned={packIsOwned(pack, wallet.ownedPackIds, wallet.premium)} premium={wallet.premium} onBuy={() => buy(pack, buyPack)} />;
+          return <PackCard key={slot.packId} pack={pack} slot={slot} owned={packIsOwned(pack, wallet.ownedPackIds, wallet.premium)} premium={wallet.premium} onBuy={() => buy(pack, buyPack, setNote)} />;
         })}
       </View>
 
@@ -57,16 +60,22 @@ export default function StickerStoreScreen() {
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 28, marginTop: 22 }}>Always in the shop</Text>
       <View style={{ gap: 14, marginTop: 8 }}>
         {yearRound.map((pack) => (
-          <PackCard key={pack.id} pack={pack} owned={packIsOwned(pack, wallet.ownedPackIds, wallet.premium)} premium={wallet.premium} onBuy={() => buy(pack, buyPack)} />
+          <PackCard key={pack.id} pack={pack} owned={packIsOwned(pack, wallet.ownedPackIds, wallet.premium)} premium={wallet.premium} onBuy={() => buy(pack, buyPack, setNote)} />
         ))}
       </View>
     </Screen>
   );
 }
 
-function buy(pack: PackDef, buyPack: (packId: string) => { ok: boolean; message?: string }) {
+function buy(pack: PackDef, buyPack: (packId: string) => { ok: boolean; message?: string }, setNote: (message: string) => void) {
   const result = buyPack(pack.id);
-  if (!result.ok && result.message?.includes('Diary Plus')) router.push('/paywall' as Href);
+  if (!result.ok && result.message?.includes('Diary Plus')) {
+    router.push('/paywall' as Href);
+    return;
+  }
+  // Every outcome is said out loud: a silent button reads as a broken shop,
+  // especially "not enough coins".
+  if (result.message) setNote(result.message);
 }
 
 function PackCard({

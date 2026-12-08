@@ -218,7 +218,7 @@ function EntryRow({ id, title, body, mood, date, tags, voice, sample, pageLabel 
           {voice ? <VoiceMark /> : null}
           {sample ? <SampleChip /> : null}
         </View>
-        <Text style={{ color: theme.colors.ink, fontFamily: theme.script, fontSize: 24 }} numberOfLines={1}>{title || 'Untitled page'}</Text>
+        <Text style={{ color: theme.colors.ink, fontFamily: theme.script, fontSize: 24 }} numberOfLines={2} ellipsizeMode="tail">{title || 'Untitled page'}</Text>
         <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }} numberOfLines={2}>{body}</Text>
         {(tags ?? []).length > 0 ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>

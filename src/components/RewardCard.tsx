@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import { BuddyView } from '../buddies/BuddyView';
@@ -8,6 +9,8 @@ import { getSticker } from '../stickers/catalog';
 import { StickerView } from '../stickers/StickerView';
 import { useTheme } from '../theme/BookTheme';
 import { useDiary } from '../store/useDiary';
+import { successTap } from '../services/haptics';
+import { playRewardSound } from '../services/sounds';
 import { Button } from './ui';
 
 export function RewardCard({
@@ -24,6 +27,11 @@ export function RewardCard({
   const outfits = useDiary((state) => state.settings.outfitIds);
   const sticker = reward.stickerId ? getSticker(reward.stickerId) : undefined;
   const outfit = reward.outfitId ? getOutfit(reward.outfitId) : undefined;
+
+  useEffect(() => {
+    playRewardSound(Boolean(reward.stickerId || reward.outfitId));
+    void successTap();
+  }, [reward]);
   return (
     <View style={{ backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 16, gap: 10 }}>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 28 }}>{reward.title}</Text>

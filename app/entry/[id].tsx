@@ -39,6 +39,7 @@ import { pageScrollAllowed } from '@/src/logic/pageScroll';
 import { PAGE_TEXT_ID, reorderStack, type LayerMove } from '@/src/logic/layers';
 import type { DiaryEntry, NotePlacement, PhotoFrame, PhotoPlacement, StickerPlacement } from '@/src/models/types';
 import { lightTap } from '@/src/services/haptics';
+import { playGameSound, playStickerSound } from '@/src/services/sounds';
 import { pickDiaryPhotos, takeDiaryPhoto } from '@/src/services/photos';
 import { useDiary } from '@/src/store/useDiary';
 import { PACKS, stickersInPack } from '@/src/stickers/catalog';
@@ -929,6 +930,7 @@ function updateSticker(next: StickerPlacement) {
                         return;
                       }
                       const result = buySticker(sticker.id);
+                      if (result.ok) playGameSound('coins');
                       if (!result.ok && result.message?.includes('Diary Plus')) router.push('/paywall' as Href);
                       else setToast(result.message ?? '');
                       return;
@@ -937,7 +939,8 @@ function updateSticker(next: StickerPlacement) {
                       setToast('This page is full of stickers.');
                       return;
                     }
-                    lightTap();
+                    void lightTap();
+                    playStickerSound();
                     const placed: StickerPlacement = {
                       id: uid('stk'),
                       stickerId: sticker.id,

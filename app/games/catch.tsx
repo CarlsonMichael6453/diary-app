@@ -10,7 +10,10 @@ import { rewardPoolFor } from '@/src/logic/packs';
 import { countReviewEntries } from '@/src/logic/review';
 import { resolveReward, rewardForCatch, type ResolvedReward } from '@/src/logic/rewards';
 import { birthdayFrom } from '@/src/logic/seasons';
+import { CATCH_ROUND_SECONDS, stepCatchClock } from '@/src/logic/catchClock';
 import { uid } from '@/src/logic/id';
+import { lightTap, warningTap } from '@/src/services/haptics';
+import { playCatchSound, playGameSound, warmGameSounds } from '@/src/services/sounds';
 import { useDiary } from '@/src/store/useDiary';
 import { STICKERS } from '@/src/stickers/catalog';
 import { StickerView } from '@/src/stickers/StickerView';
@@ -27,10 +30,11 @@ export default function CatchScreen() {
   const grantReward = useDiary((state) => state.grantReward);
   const [items, setItems] = useState<Faller[]>([]);
   const [score, setScore] = useState(0);
-  const [time, setTime] = useState(25);
+  const [time, setTime] = useState(CATCH_ROUND_SECONDS);
   const [running, setRunning] = useState(false);
   const [reward, setReward] = useState<ResolvedReward | null>(null);
   const scoreRef = useRef(0);
+  const secondsLeft = useRef(CATCH_ROUND_SECONDS);
   const walletRef = useRef(wallet);
   walletRef.current = wallet;
   const paid = useRef(false);
@@ -55,15 +59,20 @@ export default function CatchScreen() {
   }
 
   useEffect(() => {
+    warmGameSounds();
+  }, []);
+
+  useEffect(() => {
     if (!running) return;
+    // The clock runs once a second; the 80 ms loop only moves the stickers.
+    const clock = setInterval(() => {
+      const step = stepCatchClock(secondsLeft.current);
+      secondsLeft.current = step.seconds;
+      setTime(step.seconds);
+      if (step.tick) playGameSound('tick');
+      if (step.done) finish();
+    }, 1000);
     const timer = setInterval(() => {
-      setTime((value) => {
-        if (value <= 1) {
-          finish();
-          return 0;
-        }
-        return value - 1;
-      });
       setItems((current) => current.map((item) => ({ ...item, y: item.y + (item.good ? 10 : 13) })).filter((item) => item.y < FIELD));
     }, 80);
     const spawner = setInterval(() => {
@@ -72,6 +81,7 @@ export default function CatchScreen() {
       setItems((current) => [...current, { id: uid('fall'), x: 8 + Math.random() * 78, y: 0, good, stickerId: good ? sticker?.id : undefined }]);
     }, 700);
     return () => {
+      clearInterval(clock);
       clearInterval(timer);
       clearInterval(spawner);
     };
@@ -83,7 +93,8 @@ export default function CatchScreen() {
     setScore(0);
     setItems([]);
     setReward(null);
-    setTime(25);
+    secondsLeft.current = CATCH_ROUND_SECONDS;
+    setTime(CATCH_ROUND_SECONDS);
     setRunning(true);
   }
 
@@ -96,7 +107,7 @@ export default function CatchScreen() {
       </View>
       {!running && !reward ? (
         <View style={{ marginTop: 24, gap: 12 }}>
-          <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16 }}>Tap the stickers. Leave the ink blots alone. You have 25 seconds.</Text>
+          <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16 }}>Tap the stickers. Leave the ink blots alone. You have {CATCH_ROUND_SECONDS} seconds.</Text>
           <Pressable onPress={start} style={{ backgroundColor: theme.colors.accent, borderRadius: theme.radius, padding: 14, alignItems: 'center' }}>
             <Text style={{ color: theme.colors.onAccent, fontFamily: theme.body }}>Start</Text>
           </Pressable>
@@ -108,6 +119,13 @@ export default function CatchScreen() {
             key={item.id}
             onPress={() => {
               if (!running) return;
+              if (item.good) {
+                playCatchSound();
+                void lightTap();
+              } else {
+                playGameSound('blot');
+                void warningTap();
+              }
               setItems((current) => current.filter((entry) => entry.id !== item.id));
               setScore((value) => {
                 const next = item.good ? value + 1 : Math.max(0, value - 1);

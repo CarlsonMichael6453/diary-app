@@ -214,6 +214,10 @@ describe('backup files', () => {
       backupSavedMessage('Downloaded diary-backup.json.', 1, 1),
       'Downloaded diary-backup.json. 1 photo is inside it. 1 photo could not be read on this device and stayed out.',
     );
+    assert.equal(
+      backupSavedMessage('Downloaded diary-backup.json.', 0, 0, 2, 1),
+      'Downloaded diary-backup.json. 2 voice notes are inside it. 1 voice note could not be read on this device and stayed out.',
+    );
   });
 
   it('saves one kind of backup, with photos, and records when it was saved', () => {

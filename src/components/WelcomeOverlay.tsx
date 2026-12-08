@@ -33,7 +33,7 @@ export function WelcomeOverlay() {
     if (href) router.push(href);
   }
 
-  function pickBook(themeId: string) {
+  function pickBook(themeId: (typeof INTRO_BOOKS)[number]) {
     patchSettings({ books: books.map((book) => (book.id === activeBookId ? { ...book, themeId } : book)) });
   }
 

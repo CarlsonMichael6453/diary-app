@@ -31,6 +31,32 @@ export function strokeRole(color: string): 'ink' | 'erase' {
   return color === 'eraser' ? 'erase' : 'ink';
 }
 
+export type StrokeLayer = { ink: Stroke[]; erases: Stroke[] };
+
+/**
+ * Group strokes into chronological layers so an eraser only removes ink
+ * that was already on the page when it passed. A layer is a run of ink
+ * strokes plus the erase strokes that follow them; ink drawn after an
+ * erase starts a new layer on top, untouched by the earlier erases.
+ */
+export function strokeLayers(strokes: Stroke[]): StrokeLayer[] {
+  const layers: StrokeLayer[] = [];
+  let current: StrokeLayer = { ink: [], erases: [] };
+  for (const stroke of strokes) {
+    if (strokeRole(stroke.color) === 'erase') {
+      current.erases.push(stroke);
+    } else {
+      if (current.erases.length > 0) {
+        layers.push(current);
+        current = { ink: [], erases: [] };
+      }
+      current.ink.push(stroke);
+    }
+  }
+  if (current.ink.length > 0 || current.erases.length > 0) layers.push(current);
+  return layers;
+}
+
 /** A little pencil. The lead tip sits at (3, 29), which is the cursor hotspot. */
 export function pencilSvg(color: string): string {
   const fill = isHexColor(color) ? color : '#3A2A32';

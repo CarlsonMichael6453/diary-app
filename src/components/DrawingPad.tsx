@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, Text, View } from 'react-native';
 import Svg, { Defs, G, Mask, Path, Polyline, Rect } from 'react-native-svg';
 
-import { DRAW_COLORS, PEN_SIZES, padStrokes, pageStrokes, pencilCursorCss, strokeRole, strokesFrom, type Stroke } from '../logic/drawing';
+import { DRAW_COLORS, PEN_SIZES, padStrokes, pageStrokes, pencilCursorCss, strokeLayers, strokesFrom, type Stroke } from '../logic/drawing';
 import { applyScrollLock, isScrollableBox, restoreScrollLock, type SavedStyle } from '../logic/scrollLock';
 import { isHexColor } from '../theme/designs';
 import { HorizontalStrip } from './HorizontalStrip';
@@ -33,9 +33,13 @@ export function PencilIcon({ color, size = 32 }: { color: string; size?: number 
 }
 
 function StrokeLines({ strokes, live, maskId }: { strokes: Stroke[]; live?: Stroke | null; maskId: string }) {
+  // Layers are chronological: an erase only masks the ink in its own
+  // layer (the ink drawn before it). Appending the live stroke before
+  // layering gives the right preview for free — a live ink stroke lands
+  // in a fresh top layer no old erase can touch, and a live erase joins
+  // the top layer's mask so it previews wiping the ink beneath it.
   const all = live?.points ? [...strokes, live] : strokes;
-  const ink = all.filter((stroke) => strokeRole(stroke.color) === 'ink');
-  const holes = all.filter((stroke) => strokeRole(stroke.color) === 'erase');
+  const layers = strokeLayers(all);
   const line = (stroke: Stroke, index: number, paint: string) => (
     <Polyline
       key={`${paint}-${index}-${stroke.points.slice(0, 12)}`}
@@ -49,17 +53,24 @@ function StrokeLines({ strokes, live, maskId }: { strokes: Stroke[]; live?: Stro
   );
   return (
     <>
-      {holes.length > 0 ? (
-        <Defs>
-          <Mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={4000} height={4000}>
-            <Rect x={0} y={0} width={4000} height={4000} fill="#ffffff" />
-            {holes.map((stroke, index) => line(stroke, index, 'hole'))}
-          </Mask>
-        </Defs>
-      ) : null}
-      <G mask={holes.length > 0 ? `url(#${maskId})` : undefined}>
-        {ink.map((stroke, index) => line(stroke, index, 'ink'))}
-      </G>
+      {layers.map((layer, layerIndex) => {
+        const layerMaskId = `${maskId}-${layerIndex}`;
+        return (
+          <Fragment key={layerIndex}>
+            {layer.erases.length > 0 ? (
+              <Defs>
+                <Mask id={layerMaskId} maskUnits="userSpaceOnUse" x={0} y={0} width={4000} height={4000}>
+                  <Rect x={0} y={0} width={4000} height={4000} fill="#ffffff" />
+                  {layer.erases.map((stroke, index) => line(stroke, index, 'hole'))}
+                </Mask>
+              </Defs>
+            ) : null}
+            <G mask={layer.erases.length > 0 ? `url(#${layerMaskId})` : undefined}>
+              {layer.ink.map((stroke, index) => line(stroke, index, 'ink'))}
+            </G>
+          </Fragment>
+        );
+      })}
     </>
   );
 }

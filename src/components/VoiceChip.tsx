@@ -51,6 +51,16 @@ export function VoiceChip({
   );
 }
 
+/** A voice note whose recording is no longer on this device, such as one recorded in the browser before a reload. */
+export function VoiceMissing() {
+  const theme = useTheme();
+  return (
+    <Text style={{ marginTop: 8, color: theme.colors.paperSoft, fontFamily: theme.body, fontSize: 13 }}>
+      This voice note is not on this device any more.
+    </Text>
+  );
+}
+
 export function VoiceMark() {
   return <Text accessibilityLabel="Has a voice note">🎤</Text>;
 }

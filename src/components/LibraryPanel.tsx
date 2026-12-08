@@ -9,6 +9,7 @@ import { todayKey } from '../logic/dates';
 import { setVaultEncryption } from '../services/vault';
 import { exportPdf, pickTextFile, saveTextFile } from '../services/files';
 import { packBackup } from '../services/photoStorage';
+import { packVoiceNotes } from '../services/voiceStorage';
 import { useDiary } from '../store/useDiary';
 import { useTheme } from '../theme/BookTheme';
 import { Button, FieldLabel, ToggleRow } from './ui';
@@ -37,16 +38,17 @@ export function LibraryPanel() {
     }
     if (saving) return;
     setSaving(true);
-    setNotice('Packing your pages and photos…');
+    setNotice('Packing your pages, photos and voice notes…');
     try {
-      // Pages only point at their photos, so the pictures are copied into the
-      // file here. Without this a restore on another phone has no photos.
+      // Pages only point at their photos and voice notes, so those are copied into
+      // the file here. Without this a restore on another phone has neither.
       const packed = await packBackup(snapshot());
-      const json = JSON.stringify(packed.snapshot, null, 2);
+      const voiced = await packVoiceNotes(packed.snapshot);
+      const json = JSON.stringify(voiced.snapshot, null, 2);
       const body = encrypted ? sealBackup(json, passphrase) : json;
       const saved = await saveTextFile(encrypted ? 'diary-backup.enc.json' : 'diary-backup.json', body, 'application/json');
       markBackup(new Date().toISOString());
-      setNotice(backupSavedMessage(saved, packed.photos, packed.missing));
+      setNotice(backupSavedMessage(saved, packed.photos, packed.missing, voiced.voices, voiced.missing));
     } catch {
       setNotice('The backup could not be saved. Nothing on this device changed.');
     } finally {

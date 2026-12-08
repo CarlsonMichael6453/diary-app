@@ -6,7 +6,7 @@ import { isShake, isWiggle, type MotionSample } from '../logic/motion';
 import { BookCover } from './BookCover';
 import { biometricAvailable, unlockWithBiometric } from '../services/biometrics';
 import { bookOpenStyle } from '../logic/bookOpen';
-import { playBookOpen } from '../services/sounds';
+import { playBookOpen, warmBookOpen } from '../services/sounds';
 import { describeWait } from '../logic/lockout';
 import { verifyPasscode } from '../services/secure';
 import { useReduceMotion } from '../theme/useReduceMotion';
@@ -89,6 +89,12 @@ export function showPasscodeError(message: string) {
   errorSink?.(message);
 }
 
+function activeBookStyle(): string {
+  const settings = useDiary.getState().settings;
+  const book = settings.books.find((item) => item.id === settings.activeBookId) ?? settings.books[0];
+  return bookOpenStyle({ themeId: book?.themeId ?? settings.themeId, design: book?.design });
+}
+
 export function LockOverlay() {
   const path = usePathname();
   const theme = useTheme();
@@ -122,9 +128,7 @@ export function LockOverlay() {
   }
 
   function openBook() {
-    const settings = useDiary.getState().settings;
-    const book = settings.books.find((item) => item.id === settings.activeBookId) ?? settings.books[0];
-    playBookOpen(bookOpenStyle({ themeId: book?.themeId ?? settings.themeId, design: book?.design }));
+    playBookOpen(activeBookStyle());
     const swingOpen = () => {
       if (reduceMotion) {
         finishOpen();
@@ -141,6 +145,10 @@ export function LockOverlay() {
     }
     swingOpen();
   }
+
+  useEffect(() => {
+    warmBookOpen(activeBookStyle());
+  }, []);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {

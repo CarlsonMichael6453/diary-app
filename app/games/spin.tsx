@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 
@@ -11,6 +11,9 @@ import { rewardPoolFor } from '@/src/logic/packs';
 import { countReviewEntries } from '@/src/logic/review';
 import { SPIN_SEGMENTS, resolveReward, spinReward, type ResolvedReward } from '@/src/logic/rewards';
 import { birthdayFrom } from '@/src/logic/seasons';
+import { wedgesPassed } from '@/src/logic/sound';
+import { selectionTap } from '@/src/services/haptics';
+import { playGameSound, warmGameSounds } from '@/src/services/sounds';
 import { useDiary } from '@/src/store/useDiary';
 import { useTheme } from '@/src/theme/BookTheme';
 
@@ -38,6 +41,10 @@ export default function SpinScreen() {
   const used = wallet.lastSpinDate === today;
   const slice = 360 / SPIN_SEGMENTS.length;
 
+  useEffect(() => {
+    warmGameSounds();
+  }, []);
+
   function spin() {
     if (spinning || used) return;
     const index = Math.floor(Math.random() * SPIN_SEGMENTS.length);
@@ -45,7 +52,22 @@ export default function SpinScreen() {
     const target = turns - (index + 0.5) * slice;
     setSpinning(true);
     rotation.setValue(0);
+    // A tick each time a wedge passes the pointer, slowing with the wheel. The buzz is capped so a fast start stays a purr.
+    let passed = 0;
+    let lastBuzz = 0;
+    const ticking = rotation.addListener(({ value }) => {
+      const next = wedgesPassed(value, slice);
+      if (next === passed) return;
+      passed = next;
+      playGameSound('tick');
+      const now = Date.now();
+      if (now - lastBuzz > 90) {
+        lastBuzz = now;
+        void selectionTap();
+      }
+    });
     Animated.timing(rotation, { toValue: target, duration: 3400, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
+      rotation.removeListener(ticking);
       const settings = useDiary.getState().settings;
       const pool = rewardPoolFor(settings.debugDate, birthdayFrom(settings.birthdayMonth, settings.birthdayDay));
       const resolved = resolveReward(spinReward(index), pool, wallet.ownedStickerIds, wallet.ownedOutfitIds);

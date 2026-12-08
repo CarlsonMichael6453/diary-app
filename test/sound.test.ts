@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { BUDDY_SOUND_IDS, PAGE_SOUND_IDS, canPlaySound, pageTurnsForCommits, pickPageSound, type SoundPrefs } from '../src/logic/sound';
+import { CATCH_ROUND_SECONDS, stepCatchClock } from '../src/logic/catchClock';
+import { BUDDY_SOUND_IDS, FX_SOUND_IDS, PAGE_SOUND_IDS, canPlaySound, catchSound, pageTurnsForCommits, pickPageSound, soundVolume, wedgesPassed, type SoundPrefs } from '../src/logic/sound';
 import { claimHorizontalSwipe, releaseSwipe } from '../src/logic/swipe';
 
 const on: SoundPrefs = { soundEnabled: true, buddySounds: true, pageSounds: true, soundVolume: 0.7 };
@@ -51,6 +52,52 @@ describe('sounds', () => {
       previous = next;
     }
     assert.equal(pickPageSound(['only'], 'only', () => 0), 'only');
+  });
+
+  it('follows the book-opening switch and plays every kind at the chosen volume', () => {
+    assert.equal(canPlaySound('open', on), true);
+    assert.equal(canPlaySound('open', { ...on, bookOpenMusic: false }), false);
+    assert.equal(canPlaySound('open', { ...on, bookOpenMusic: true }), true);
+    assert.equal(canPlaySound('effect', { ...on, buddySounds: false, pageSounds: false, bookOpenMusic: false }), true);
+    assert.equal(canPlaySound('effect', { ...on, soundEnabled: false }), false);
+    for (const kind of ['buddy', 'page', 'open', 'effect'] as const) assert.equal(soundVolume(kind, on), 0.7, kind);
+    assert.equal(soundVolume('effect', { ...on, soundVolume: 1 }), 1);
+    assert.equal(soundVolume('open', { ...on, bookOpenMusic: false }), 0);
+    assert.equal(soundVolume('page', { ...on, soundVolume: 3 }), 1);
+  });
+
+  it('gives the games their own sounds and never repeats a catch pop', () => {
+    assert.equal(new Set(FX_SOUND_IDS).size, FX_SOUND_IDS.length);
+    for (const id of ['flip', 'match', 'miss', 'blot', 'tick', 'coins', 'rare', 'sticker']) assert.ok((FX_SOUND_IDS as readonly string[]).includes(id), id);
+    const pops = Array.from({ length: 7 }, (_, i) => catchSound(i));
+    for (let i = 1; i < pops.length; i += 1) assert.notEqual(pops[i], pops[i - 1]);
+    assert.deepEqual(new Set(pops), new Set(['catch-1', 'catch-2', 'catch-3']));
+  });
+
+  it('ticks once for each wedge the spin pointer passes', () => {
+    assert.equal(wedgesPassed(0, 60), 0);
+    assert.equal(wedgesPassed(59.9, 60), 0);
+    assert.equal(wedgesPassed(60, 60), 1);
+    assert.equal(wedgesPassed(1770, 60), 29);
+    assert.equal(wedgesPassed(-5, 60), 0);
+    assert.equal(wedgesPassed(100, 0), 0);
+    assert.equal(wedgesPassed(Number.NaN, 60), 0);
+  });
+
+  it('runs the sticker catch clock once a second and ticks the last three', () => {
+    let seconds = CATCH_ROUND_SECONDS;
+    const ticks: number[] = [];
+    let steps = 0;
+    for (;;) {
+      const step = stepCatchClock(seconds);
+      steps += 1;
+      seconds = step.seconds;
+      if (step.tick) ticks.push(seconds);
+      if (step.done) break;
+    }
+    assert.equal(steps, 25);
+    assert.deepEqual(ticks, [3, 2, 1]);
+    assert.deepEqual(stepCatchClock(0), { seconds: 0, tick: false, done: true });
   });
 
   it('locks a sideways swipe and leaves typing and vertical drags alone', () => {

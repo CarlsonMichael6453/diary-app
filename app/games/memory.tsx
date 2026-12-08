@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { RewardCard } from '@/src/components/RewardCard';
@@ -9,6 +9,8 @@ import { Button } from '@/src/components/ui';
 import { todayKey } from '@/src/logic/dates';
 import { rewardPoolFor } from '@/src/logic/packs';
 import { countReviewEntries } from '@/src/logic/review';
+import { lightTap } from '@/src/services/haptics';
+import { playGameSound, warmGameSounds } from '@/src/services/sounds';
 import { resolveReward, rewardForMemory, type ResolvedReward } from '@/src/logic/rewards';
 import { birthdayFrom } from '@/src/logic/seasons';
 import { useDiary } from '@/src/store/useDiary';
@@ -51,6 +53,10 @@ export default function MemoryScreen() {
   const paid = useRef(false);
   const review = useReviewMoment();
 
+  useEffect(() => {
+    warmGameSounds();
+  }, []);
+
   function finish(finalMoves: number) {
     if (paid.current) return;
     paid.current = true;
@@ -74,6 +80,7 @@ export default function MemoryScreen() {
     if (lock || won || open.includes(index) || matched.includes(deck[index].key)) return;
     const next = [...open, index];
     setOpen(next);
+    playGameSound('flip');
     if (next.length < 2) return;
     const nextMoves = moves + 1;
     setMoves(nextMoves);
@@ -83,8 +90,13 @@ export default function MemoryScreen() {
       setMatched(nextMatched);
       setOpen([]);
       if (nextMatched.length === 8) finish(nextMoves);
+      else {
+        playGameSound('match');
+        void lightTap();
+      }
     } else {
       setLock(true);
+      setTimeout(() => playGameSound('miss'), 250);
       setTimeout(() => {
         setOpen([]);
         setLock(false);

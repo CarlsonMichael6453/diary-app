@@ -18,7 +18,6 @@ import { buyGoods, buyTheme, defaultRoom, flipItem, moveItem, patchItem, placeIt
 import { RoomBackdrop, RoomSprite, RoomSwatch, spriteBox } from '@/src/room/art';
 import { Plushie } from '@/src/room/plush';
 import { uid } from '@/src/logic/id';
-import { hasPlus, PLUS_PRICE } from '@/src/logic/plus';
 
 type Panel = 'room' | 'shop' | 'themes' | 'plush' | 'easel';
 
@@ -53,7 +52,7 @@ export default function PalRoomScreen() {
   function buy(id: string) {
     const goods = goodsById(id);
     if (!goods) return false;
-    const result = buyGoods(room, wallet.coins, hasPlus(wallet), goods);
+    const result = buyGoods(room, wallet.coins, wallet.premium, goods);
     setNote(result.message);
     if (!result.ok) {
       if (result.message.includes('Diary Plus')) router.push('/paywall');
@@ -152,7 +151,7 @@ export default function PalRoomScreen() {
                 <RoomSprite kind={goods.id} size={64} ink={theme.colors.ink} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{goods.name}</Text>
-                  <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 13 }}>{owned ? 'Owned' : goods.premium ? PLUS_PRICE : goods.price ? `${goods.price} coins` : 'Free'}</Text>
+                  <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 13 }}>{owned ? 'Owned' : goods.premium ? 'Diary Plus' : goods.price ? `${goods.price} coins` : 'Free'}</Text>
                 </View>
               </Pressable>
             );
@@ -167,7 +166,7 @@ export default function PalRoomScreen() {
               <RoomSwatch theme={item} width={96} height={68} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 22 }}>{item.name}</Text>
-                <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{room.ownedThemes.includes(item.id) ? (room.themeId === item.id ? 'In use' : 'Owned') : item.premium ? PLUS_PRICE : item.price ? `${item.price} coins` : 'Free'}</Text>
+                <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{room.ownedThemes.includes(item.id) ? (room.themeId === item.id ? 'In use' : 'Owned') : item.premium ? 'Diary Plus' : item.price ? `${item.price} coins` : 'Free'}</Text>
               </View>
             </Pressable>
           ))}
@@ -216,7 +215,7 @@ export default function PalRoomScreen() {
       <ShopPreview
         id={previewId}
         room={room}
-        premium={hasPlus(wallet)}
+        premium={wallet.premium}
         note={note}
         onClose={() => setPreviewId(null)}
         onBuy={(id) => {
@@ -226,7 +225,7 @@ export default function PalRoomScreen() {
           }
         }}
         onTheme={(id) => {
-          const result = buyTheme(room, wallet.coins, hasPlus(wallet), id);
+          const result = buyTheme(room, wallet.coins, wallet.premium, id);
           setNote(result.message);
           if (!result.ok && result.message.includes('Diary Plus')) router.push('/paywall');
           if (!result.ok) return;
@@ -272,11 +271,11 @@ function ShopPreview({
   const price = look
     ? owned
       ? room.themeId === look.id ? 'In use' : 'Owned'
-      : look.premium ? PLUS_PRICE : look.price ? `${look.price} coins` : 'Free'
+      : look.premium ? 'Diary Plus' : look.price ? `${look.price} coins` : 'Free'
     : goods
       ? owned
         ? 'Owned'
-        : goods.premium ? PLUS_PRICE : goods.price ? `${goods.price} coins` : 'Free'
+        : goods.premium ? 'Diary Plus' : goods.price ? `${goods.price} coins` : 'Free'
       : '';
   const action = !id
     ? undefined

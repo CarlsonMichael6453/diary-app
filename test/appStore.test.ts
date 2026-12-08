@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { PLUS_PRICE, PURCHASES_ENABLED, hasPlus } from '../src/logic/plus';
 
 type PluginEntry = string | [string, Record<string, unknown>];
 type AppJson = {
@@ -52,13 +51,5 @@ describe('App Store config', () => {
   it('is iPhone only and declares its encryption', () => {
     assert.equal(app.ios.supportsTablet, false);
     assert.equal(app.ios.config?.usesNonExemptEncryption, true);
-  });
-});
-
-describe('Diary Plus without a store', () => {
-  it('includes Plus items for everyone while purchases are off', () => {
-    assert.equal(hasPlus({ premium: false }), !PURCHASES_ENABLED);
-    assert.equal(hasPlus({ premium: true }), true);
-    assert.equal(PLUS_PRICE, PURCHASES_ENABLED ? 'Diary Plus' : 'Free');
   });
 });

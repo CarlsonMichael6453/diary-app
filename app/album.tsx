@@ -11,7 +11,6 @@ import { useDiary } from '@/src/store/useDiary';
 import { PACKS, stickersInPack } from '@/src/stickers/catalog';
 import { StickerView } from '@/src/stickers/StickerView';
 import { useTheme } from '@/src/theme/BookTheme';
-import { hasPlus, PLUS_PRICE } from '@/src/logic/plus';
 
 export default function AlbumScreen() {
   const theme = useTheme();
@@ -41,14 +40,14 @@ export default function AlbumScreen() {
           </Pressable>
         ))}
       </View>
-      {pack.premium && !hasPlus(wallet) ? <Button label="This pack is Diary Plus" onPress={() => router.push('/paywall' as Href)} /> : null}
+      {pack.premium && !wallet.premium ? <Button label="This pack is Diary Plus" onPress={() => router.push('/paywall' as Href)} /> : null}
       {note ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginVertical: 8 }}>{note}</Text> : null}
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 22, marginTop: 8 }}>Owned packs</Text>
-      {PACKS.filter((item) => packIsOwned(item, wallet.ownedPackIds, hasPlus(wallet))).map((ownedPack) => (
+      {PACKS.filter((item) => packIsOwned(item, wallet.ownedPackIds, wallet.premium)).map((ownedPack) => (
         <View key={ownedPack.id} style={{ marginTop: 12 }}>
           <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{ownedPack.emoji ?? PACK_EMOJI[ownedPack.id] ?? '✦'} {ownedPack.name}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-            {stickersInPack(ownedPack.id).filter((sticker) => canUseItem(sticker, { ownedIds: wallet.ownedStickerIds, premium: hasPlus(wallet) })).map((sticker) => (
+            {stickersInPack(ownedPack.id).filter((sticker) => canUseItem(sticker, { ownedIds: wallet.ownedStickerIds, premium: wallet.premium })).map((sticker) => (
               <StickerView key={sticker.id} stickerId={sticker.id} size={64} />
             ))}
           </View>
@@ -56,7 +55,7 @@ export default function AlbumScreen() {
       ))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
         {stickersInPack(pack.id).map((sticker) => {
-          const owned = canUseItem(sticker, { ownedIds: wallet.ownedStickerIds, premium: hasPlus(wallet) });
+          const owned = canUseItem(sticker, { ownedIds: wallet.ownedStickerIds, premium: wallet.premium });
           return (
             <Pressable
               key={sticker.id}
@@ -80,7 +79,7 @@ export default function AlbumScreen() {
             >
               <StickerView stickerId={sticker.id} size={84} />
               <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 12, textAlign: 'center' }}>{sticker.name}</Text>
-              <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 11 }}>{owned ? rarityLabel(sticker.rarity) : sticker.unlock === 'coins' ? `${sticker.price} coins` : PLUS_PRICE}</Text>
+              <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 11 }}>{owned ? rarityLabel(sticker.rarity) : sticker.unlock === 'coins' ? `${sticker.price} coins` : 'Diary Plus'}</Text>
             </Pressable>
           );
         })}

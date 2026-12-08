@@ -11,7 +11,6 @@ import { PACKS, getPack, stickersInPack } from '@/src/stickers/catalog';
 import { StickerView } from '@/src/stickers/StickerView';
 import type { PackDef } from '@/src/stickers/types';
 import { useTheme } from '@/src/theme/BookTheme';
-import { hasPlus, PLUS_PRICE, PURCHASES_ENABLED } from '@/src/logic/plus';
 
 export default function StickerStoreScreen() {
   const theme = useTheme();
@@ -28,7 +27,7 @@ export default function StickerStoreScreen() {
   return (
     <Screen>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36, marginTop: 8 }}>Sticker packs</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{PURCHASES_ENABLED ? 'Coins or Diary Plus. ' : 'Stickers cost coins you earn in the games. '}Seasonal packs return every year, and owned stickers stay.</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>Coins or Diary Plus. Nothing is charged. Seasonal packs return every year, and owned stickers stay.</Text>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 8 }}>{wallet.coins} coins{settings.debugDate ? ` · shop date ${today}` : ''}</Text>
       {note ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 8, backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 10 }}>{note}</Text> : null}
 
@@ -38,7 +37,7 @@ export default function StickerStoreScreen() {
         {open.map((slot) => {
           const pack = getPack(slot.packId);
           if (!pack) return null;
-          return <PackCard key={slot.packId} pack={pack} slot={slot} owned={packIsOwned(pack, wallet.ownedPackIds, hasPlus(wallet))} premium={hasPlus(wallet)} onBuy={() => buy(pack, buyPack, setNote)} />;
+          return <PackCard key={slot.packId} pack={pack} slot={slot} owned={packIsOwned(pack, wallet.ownedPackIds, wallet.premium)} premium={wallet.premium} onBuy={() => buy(pack, buyPack, setNote)} />;
         })}
       </View>
 
@@ -61,7 +60,7 @@ export default function StickerStoreScreen() {
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 28, marginTop: 22 }}>Always in the shop</Text>
       <View style={{ gap: 14, marginTop: 8 }}>
         {yearRound.map((pack) => (
-          <PackCard key={pack.id} pack={pack} owned={packIsOwned(pack, wallet.ownedPackIds, hasPlus(wallet))} premium={hasPlus(wallet)} onBuy={() => buy(pack, buyPack, setNote)} />
+          <PackCard key={pack.id} pack={pack} owned={packIsOwned(pack, wallet.ownedPackIds, wallet.premium)} premium={wallet.premium} onBuy={() => buy(pack, buyPack, setNote)} />
         ))}
       </View>
     </Screen>
@@ -95,7 +94,7 @@ function PackCard({
   const theme = useTheme();
   const offer = packOffer(pack);
   const preview = stickersInPack(pack.id).slice(0, 4);
-  const price = owned ? 'In your sticker book' : offer.kind === 'premium' ? PLUS_PRICE : offer.kind === 'free' ? 'Free' : `${offer.coins} coins`;
+  const price = owned ? 'In your sticker book' : offer.kind === 'premium' ? 'Diary Plus' : offer.kind === 'free' ? 'Free' : `${offer.coins} coins`;
   return (
     <View style={{ backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -117,7 +116,7 @@ function PackCard({
       {owned ? null : offer.kind === 'premium' && !premium ? (
         <Button label="See Diary Plus" onPress={() => router.push('/paywall' as Href)} />
       ) : offer.kind === 'premium' ? (
-        <Button label={PURCHASES_ENABLED ? 'Add with Diary Plus' : 'Add to my sticker book'} onPress={onBuy} />
+        <Button label="Add with Diary Plus" onPress={onBuy} />
       ) : offer.kind === 'coins' ? (
         <Button label={`Get for ${offer.coins} coins`} onPress={onBuy} />
       ) : (
@@ -130,7 +129,7 @@ function PackCard({
 function Teaser({ pack, slot }: { pack: PackDef; slot: SeasonSlot }) {
   const theme = useTheme();
   const offer = packOffer(pack);
-  const price = offer.kind === 'premium' ? PLUS_PRICE : `${offer.coins} coins`;
+  const price = offer.kind === 'premium' ? 'Diary Plus' : `${offer.coins} coins`;
   const preview = stickersInPack(pack.id).slice(0, 4);
   return (
     <View style={{ backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 14, gap: 6, opacity: 0.92 }}>

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { applyPackPurchase } from '../src/logic/packs';
-import { PURCHASES_ENABLED } from '../src/logic/plus';
 import { mergeDiaryData } from '../src/logic/syncMerge';
 import { stickersInPack } from '../src/stickers/catalog';
 import type { DiaryEntry, Settings, Wallet } from '../src/models/types';
@@ -57,18 +56,11 @@ describe('pack purchases (QA Dec 7: coins taken, pack never granted)', () => {
     assert.match(result.message, /already have this pack/);
   });
 
-  it('keeps premium packs behind Diary Plus, or includes them free while there is no store', () => {
+  it('keeps premium packs behind Diary Plus', () => {
     const result = applyPackPurchase('goth', wallet({ coins: 500 }), { today: '2026-12-07', birthday: null });
-    if (PURCHASES_ENABLED) {
-      assert.equal(result.ok, false);
-      if (result.ok) return;
-      assert.match(result.message, /Diary Plus/);
-      return;
-    }
-    assert.equal(result.ok, true);
-    if (!result.ok) return;
-    assert.equal(result.wallet.coins, 500);
-    assert.ok(result.wallet.ownedPackIds.includes('goth'));
+    assert.equal(result.ok, false);
+    if (result.ok) return;
+    assert.match(result.message, /Diary Plus/);
   });
 });
 

@@ -2,7 +2,6 @@ import { coinPrice, type Rarity, type Unlock } from '../logic/access';
 import { slug } from '../logic/id';
 import { SEASONAL_PACKS, SEASONAL_STICKERS } from './seasonal';
 import type { ArtKey, PackDef, Palette, StickerDef } from './types';
-import { PURCHASES_ENABLED } from '../logic/plus';
 
 const P = {
   blush: { main: '#F4A3B8', alt: '#FFE4EE', accent: '#E45B86', detail: '#5C3040', soft: '#FFF6F8' },
@@ -60,7 +59,7 @@ export const PACKS: PackDef[] = [
   { id: 'academia', name: 'Dark Academia', blurb: 'Books, quills, and library gold.', premium: false, swatch: '#6E2E2E' },
   { id: 'ocean', name: 'Ocean', blurb: 'Shells, tides, and a small whale.', premium: false, swatch: '#1F8A9E' },
   { id: 'desk', name: 'Minimal Desk', blurb: 'Tape, clips, and quiet marks.', premium: false, swatch: '#5C6B7A' },
-  { id: 'foil', name: 'Legendary Foil', blurb: PURCHASES_ENABLED ? 'The shiny ones. Diary Plus only.' : 'The shiny ones.', premium: true, swatch: '#D4AF37', emoji: '✨' },
+  { id: 'foil', name: 'Legendary Foil', blurb: 'The shiny ones. Diary Plus only.', premium: true, swatch: '#D4AF37', emoji: '✨' },
   { id: 'neon', name: 'Neon', blurb: 'Electric hearts and tube light.', premium: false, swatch: '#FF2BD6', emoji: '💡', coinPrice: 90 },
   { id: 'nature', name: 'Nature', blurb: 'Leaves, bees, and a pond frog.', premium: false, swatch: '#5E7A48', emoji: '🌿', coinPrice: 80 },
   { id: 'food', name: 'Food', blurb: 'Tea, berries, and Saturday bread.', premium: false, swatch: '#C47B5A', emoji: '🍓', coinPrice: 80 },

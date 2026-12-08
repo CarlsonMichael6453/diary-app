@@ -57,9 +57,7 @@ Six sample pages are already in the book so the calendar is not empty. They are 
 
 ## Paywall
 
-Version 1 ships with **no in-app purchases**. `PURCHASES_ENABLED` in [`src/logic/plus.ts`](src/logic/plus.ts) is `false`, so the paywall, coin pouches and the Diary Plus section in Settings are hidden, and everything Plus would unlock (Ember, Lumi, premium packs, animated styles, metallic colors) is included for everyone. That is worked out on read and never saved, so a later version can decide how to treat people who started on version 1. Coins still come from writing and the games.
-
-The checkout behind it is still a mock. The provider lives in `src/services/purchases.ts`. To sell Diary Plus later, implement the same `PurchaseProvider` interface with RevenueCat (or StoreKit directly), return it from `getPurchaseProvider()`, then set `PURCHASES_ENABLED` to `true`. Apple requires in-app purchase for unlocking features in the app.
+Diary Plus, coin pouches, and restore are a **mock checkout**. The button says test-buy and nothing is charged. The provider lives in `src/services/purchases.ts`. To use RevenueCat later, implement the same `PurchaseProvider` interface and return it from `getPurchaseProvider()` when a real key is present. Legendary stickers and the premium pals stay behind that entitlement. Common and rare stickers can be bought with coins. Games can drop a rare sticker, and very rarely an epic one.
 
 ## Privacy and a future sync
 

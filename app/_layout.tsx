@@ -24,6 +24,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LockOverlay } from '@/src/components/LockScreen';
 import { WelcomeOverlay } from '@/src/components/WelcomeOverlay';
+import { WidgetSync } from '@/src/components/WidgetSync';
 import { SoundRoutes } from '@/src/components/SoundRoutes';
 import { setVaultEncryption } from '@/src/services/vault';
 import { useDiary, useHydrated } from '@/src/store/useDiary';
@@ -136,6 +137,7 @@ export default function RootLayout() {
         <SoundRoutes />
         <LockOverlay />
         <WelcomeOverlay />
+        <WidgetSync />
       </BookThemeProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>

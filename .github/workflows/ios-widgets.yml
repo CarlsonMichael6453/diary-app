@@ -1,0 +1,61 @@
+name: iPhone build
+
+# Generates the iOS project and compiles it, widgets included, so a mistake in the
+# Swift code or in plugins/withDiaryWidgets.js shows up on the pull request instead of
+# in an EAS build. Nothing is signed or uploaded.
+
+on:
+  pull_request:
+    paths:
+      - 'targets/**'
+      - 'modules/**'
+      - 'plugins/**'
+      - 'app.json'
+      - 'app.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios-widgets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_NO_GIT_STATUS: '1'
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --no-install --clean
+      - name: Show the Xcode version
+        run: xcodebuild -version
+      - name: Compile the widgets
+        shell: bash
+        run: |
+          xcodebuild -project ios/DiaryApp.xcodeproj -target DiaryWidgets -sdk iphonesimulator \
+            -configuration Debug CODE_SIGNING_ALLOWED=NO build > widgets.log 2>&1 \
+            || { grep -E "error:|warning: .*\.swift|BUILD FAILED" widgets.log | head -80; tail -n 40 widgets.log; exit 1; }
+          grep -E "BUILD SUCCEEDED" widgets.log
+      - name: Install pods
+        run: cd ios && pod install
+      - name: Compile the app with its widgets
+        shell: bash
+        run: |
+          xcodebuild -workspace ios/DiaryApp.xcworkspace -scheme DiaryApp -sdk iphonesimulator \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build > app.log 2>&1 \
+            || { grep -E "error:|BUILD FAILED" app.log | head -80; tail -n 40 app.log; exit 1; }
+          grep -E "BUILD SUCCEEDED" app.log

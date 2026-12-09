@@ -86,7 +86,7 @@ type Draft = {
 };
 
 function blank(date: string, bookId: string): Draft {
-  return { id: uid('page'), date, title: '', body: '', mood: 'calm', photos: [], photoPlacements: [], notes: [], textZ: 10, photoOnly: false, stickers: [], themeOverride: null, createdAt: Date.now(), bookId, tags: [], activities: [], extraLines: 0 };
+  return { id: uid('page'), date, title: '', body: '', mood: useDiary.getState().settings.checkInMoods?.[date] ?? 'calm', photos: [], photoPlacements: [], notes: [], textZ: 10, photoOnly: false, stickers: [], themeOverride: null, createdAt: Date.now(), bookId, tags: [], activities: [], extraLines: 0 };
 }
 
 function markSection(node: unknown) {

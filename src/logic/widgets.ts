@@ -19,4 +19,4 @@ export function widgetCards(input: {
   ];
 }
 
-export const WIDGET_BUILD_NOTE = 'Home-screen widgets need a development or EAS build. They do not run in Expo Go or on the web. This screen is the preview.';
+export const WIDGET_BUILD_NOTE = 'To add a widget on iPhone, touch and hold the Home Screen or Lock Screen, tap Edit, then Add Widget, and choose Diary App. Widgets come with the App Store and TestFlight versions, not Expo Go or the website.';

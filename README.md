@@ -129,9 +129,17 @@ The form says “Your diary entries are never included.” The mail body is only
 
 ## Store review
 
-A polite “Enjoying Diary App?” can appear right after a page is saved on a writing streak of at least 3 days, or after a mini-game win (memory, a catch round with a score, or the daily spin). It does not appear at launch. Yes opens the native in-app review through `expo-store-review`. On the web that call is a no-op and the prompt says the store card opens on iOS and Android. Not really opens Send feedback.
+The store's own review card can appear right after a page is saved on a writing streak of at least 3 days, or after a mini-game win (memory, a catch round with a score, or the daily spin). It never appears at launch, and there is no question of ours in front of it: Apple and Google both ask apps to call their review card directly. It opens through `expo-store-review`. On the web that call does nothing.
 
 The last-asked time and the count are stored on the device, apart from the diary. The gap is 90 days and the cap is 3 asks. Those thresholds live next to `FEEDBACK_EMAIL` in [`src/config.ts`](src/config.ts).
+
+## Shipping to the App Store
+
+- `eas.json` has a `preview` profile (internal install) and a `production` profile that bumps the build number on the server. Build with `eas build --platform ios --profile production` and send it to TestFlight with `eas submit --platform ios`.
+- Every permission has its own explanation in `app.json`: microphone (voice notes), camera and photos (page photos), location only while in use (place and weather), and motion (shake to open). There is no background audio and no Always location.
+- The app is iPhone only for now (`supportsTablet: false`).
+- Entries can be encrypted with standard algorithms (`@noble/ciphers`), so `ITSAppUsesNonExemptEncryption` is `true`. In App Store Connect, answer that the app uses standard encryption algorithms. Apple then asks about France, and a yearly self-classification report goes to the US government.
+- New users see three short screens first: privacy, pick a pal, and choose a look.
 
 ## Tests
 

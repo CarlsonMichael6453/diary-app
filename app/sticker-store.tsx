@@ -118,7 +118,7 @@ function PackCard({
       ) : offer.kind === 'premium' ? (
         <Button label="Add with Diary Plus" onPress={onBuy} />
       ) : offer.kind === 'coins' ? (
-        <Button label={`Test-buy for ${offer.coins} coins`} onPress={onBuy} />
+        <Button label={`Get for ${offer.coins} coins`} onPress={onBuy} />
       ) : (
         <Button label="Add this pack" onPress={onBuy} />
       )}

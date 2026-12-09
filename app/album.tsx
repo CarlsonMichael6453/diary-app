@@ -11,6 +11,7 @@ import { useDiary } from '@/src/store/useDiary';
 import { PACKS, stickersInPack } from '@/src/stickers/catalog';
 import { StickerView } from '@/src/stickers/StickerView';
 import { useTheme } from '@/src/theme/BookTheme';
+import { PURCHASES_ENABLED, showPlusItems } from '@/src/logic/plus';
 
 export default function AlbumScreen() {
   const theme = useTheme();
@@ -19,7 +20,7 @@ export default function AlbumScreen() {
   const buySticker = useDiary((state) => state.buySticker);
   const today = shopToday(settings.debugDate);
   const birthday = birthdayFrom(settings.birthdayMonth, settings.birthdayDay);
-  const listed = PACKS.filter((item) => packIsListed(item, wallet.ownedPackIds, today, birthday));
+  const listed = PACKS.filter((item) => packIsListed(item, wallet.ownedPackIds, today, birthday) && (!item.premium || showPlusItems(wallet) || wallet.ownedPackIds.includes(item.id)));
   const [packId, setPackId] = useState(listed[0]?.id ?? PACKS[0].id);
   const [note, setNote] = useState('');
   const pack = listed.find((item) => item.id === packId) ?? listed[0] ?? PACKS[0];
@@ -40,7 +41,7 @@ export default function AlbumScreen() {
           </Pressable>
         ))}
       </View>
-      {pack.premium && !wallet.premium ? <Button label="This pack is Diary Plus" onPress={() => router.push('/paywall' as Href)} /> : null}
+      {PURCHASES_ENABLED && pack.premium && !wallet.premium ? <Button label="This pack is Diary Plus" onPress={() => router.push('/paywall' as Href)} /> : null}
       {note ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginVertical: 8 }}>{note}</Text> : null}
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 22, marginTop: 8 }}>Owned packs</Text>
       {PACKS.filter((item) => packIsOwned(item, wallet.ownedPackIds, wallet.premium)).map((ownedPack) => (
@@ -54,7 +55,7 @@ export default function AlbumScreen() {
         </View>
       ))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
-        {stickersInPack(pack.id).map((sticker) => {
+        {stickersInPack(pack.id).filter((sticker) => sticker.unlock !== 'premium' || showPlusItems(wallet) || wallet.ownedStickerIds.includes(sticker.id)).map((sticker) => {
           const owned = canUseItem(sticker, { ownedIds: wallet.ownedStickerIds, premium: wallet.premium });
           return (
             <Pressable

@@ -24,6 +24,7 @@ import {
   type MotionId,
   type PatternId,
 } from '@/src/theme/designs';
+import { showPlusItems } from '@/src/logic/plus';
 
 const HUES = [0, 18, 36, 52, 72, 110, 150, 190, 215, 250, 285, 325];
 
@@ -33,6 +34,7 @@ export default function ColorDesignerScreen() {
   const entryId = typeof params.entry === 'string' ? params.entry : '';
   const theme = useTheme();
   const premium = useDiary((state) => state.wallet.premium);
+  const showPlus = showPlusItems({ premium });
   const settings = useDiary((state) => state.settings);
   const setBookDesign = useDiary((state) => state.setBookDesign);
   const offerPageDesign = useDiary((state) => state.offerPageDesign);
@@ -85,7 +87,7 @@ export default function ColorDesignerScreen() {
     <Screen>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36, marginTop: 8 }}>Color designer</Text>
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>
-        Patterns are free. Moving designs and metallic shine are Diary Plus. Nothing leaves this device.
+        {showPlus ? 'Patterns are free. Moving designs and metallic shine are Diary Plus. ' : 'Patterns and colors for a book or a page. '}Nothing leaves this device.
       </Text>
 
       <View style={{ flexDirection: 'row', gap: 16, marginTop: 16, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -112,22 +114,30 @@ export default function ColorDesignerScreen() {
       <ColorSlot label="Color A" selected={slot === 'colorA'} value={draft.colorA} onPick={(value) => paint('colorA', value)} />
       <ColorSlot label="Color B" selected={slot === 'colorB'} value={draft.colorB} onPick={(value) => paint('colorB', value)} />
 
-      <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Moving designs · Plus</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-        <Choice label="Still" selected={draft.motion === 'none'} onPress={() => choose({ motion: 'none' })} />
-        {MOTION_CHOICES.map((item) => (
-          <Choice key={item.id} label={item.label} plus selected={draft.motion === item.id} onPress={() => choose({ motion: item.id as MotionId })} />
-        ))}
-      </View>
+      {showPlus ? (
+        <>
+          <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Moving designs · Plus</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <Choice label="Still" selected={draft.motion === 'none'} onPress={() => choose({ motion: 'none' })} />
+            {MOTION_CHOICES.map((item) => (
+              <Choice key={item.id} label={item.label} plus selected={draft.motion === item.id} onPress={() => choose({ motion: item.id as MotionId })} />
+            ))}
+          </View>
+        </>
+      ) : null}
 
-      <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Shine finish · Plus</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>Optional extra sheen on top of Color A and Color B.</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-        <Choice label="No extra shine" selected={draft.metal === 'none'} onPress={() => choose({ metal: 'none' })} />
-        {METAL_CHOICES.map((item) => (
-          <Choice key={item.id} label={item.label} plus swatch={item.base} selected={draft.metal === item.id} onPress={() => choose({ metal: item.id as MetalId })} />
-        ))}
-      </View>
+      {showPlus ? (
+        <>
+          <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Shine finish · Plus</Text>
+          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>Optional extra sheen on top of Color A and Color B.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <Choice label="No extra shine" selected={draft.metal === 'none'} onPress={() => choose({ metal: 'none' })} />
+            {METAL_CHOICES.map((item) => (
+              <Choice key={item.id} label={item.label} plus swatch={item.base} selected={draft.metal === item.id} onPress={() => choose({ metal: item.id as MetalId })} />
+            ))}
+          </View>
+        </>
+      ) : null}
 
       {notice ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 12 }}>{notice}</Text> : null}
       <View style={{ gap: 8, marginTop: 16 }}>
@@ -154,6 +164,7 @@ export default function ColorDesignerScreen() {
 
 function ColorSlot({ label, value, selected, onPick }: { label: string; value: string; selected: boolean; onPick: (value: string) => void }) {
   const theme = useTheme();
+  const premium = useDiary((state) => state.wallet.premium);
   return (
     <View style={{ marginTop: 12, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -173,7 +184,7 @@ function ColorSlot({ label, value, selected, onPick }: { label: string; value: s
       </View>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>Metallic for {label}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {METAL_CHOICES.map((item) => (
+        {showPlusItems({ premium }) && METAL_CHOICES.map((item) => (
           <Choice key={item.id} label={item.label} plus swatch={item.base} selected={value === item.id} onPress={() => onPick(item.id)} />
         ))}
       </View>

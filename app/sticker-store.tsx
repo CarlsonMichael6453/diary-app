@@ -11,6 +11,7 @@ import { PACKS, getPack, stickersInPack } from '@/src/stickers/catalog';
 import { StickerView } from '@/src/stickers/StickerView';
 import type { PackDef } from '@/src/stickers/types';
 import { useTheme } from '@/src/theme/BookTheme';
+import { PURCHASES_ENABLED, showPlusItems } from '@/src/logic/plus';
 
 export default function StickerStoreScreen() {
   const theme = useTheme();
@@ -20,14 +21,15 @@ export default function StickerStoreScreen() {
   const [note, setNote] = useState('');
   const today = shopToday(settings.debugDate);
   const birthday = birthdayFrom(settings.birthdayMonth, settings.birthdayDay);
-  const open = openSeasons(today, birthday);
-  const soon = upcomingSeasons(today, birthday, 4);
-  const yearRound = PACKS.filter((pack) => !pack.seasonal && !pack.hidden);
+  const listPack = useListPack();
+  const open = openSeasons(today, birthday).filter((slot) => listPack(slot.packId));
+  const soon = upcomingSeasons(today, birthday, 4).filter((slot) => listPack(slot.packId));
+  const yearRound = PACKS.filter((pack) => !pack.seasonal && !pack.hidden && listPack(pack.id));
 
   return (
     <Screen>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36, marginTop: 8 }}>Sticker packs</Text>
-      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>Coins or Diary Plus. Nothing is charged. Seasonal packs return every year, and owned stickers stay.</Text>
+      <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{PURCHASES_ENABLED ? 'Coins or Diary Plus. Nothing is charged. ' : 'Packs cost coins you win in the games. '}Seasonal packs return every year, and owned stickers stay.</Text>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 8 }}>{wallet.coins} coins{settings.debugDate ? ` · shop date ${today}` : ''}</Text>
       {note ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginTop: 8, backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 10 }}>{note}</Text> : null}
 
@@ -144,4 +146,13 @@ function Teaser({ pack, slot }: { pack: PackDef; slot: SeasonSlot }) {
       <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{price}</Text>
     </View>
   );
+}
+
+/** Leaves Diary Plus packs out of the shop while Plus isn't on sale, unless this device already owns them. */
+function useListPack(): (packId: string) => boolean {
+  const wallet = useDiary((state) => state.wallet);
+  return (packId) => {
+    const pack = getPack(packId);
+    return !pack || !pack.premium || showPlusItems(wallet) || wallet.ownedPackIds.includes(pack.id);
+  };
 }

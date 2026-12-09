@@ -14,8 +14,16 @@ import { PACKS, stickersInPack } from '@/src/stickers/catalog';
 import { StickerView } from '@/src/stickers/StickerView';
 import { useTheme } from '@/src/theme/BookTheme';
 import { THEMES } from '@/src/theme/themes';
+import { PURCHASES_ENABLED } from '@/src/logic/plus';
+import { Redirect } from 'expo-router';
 
-export default function PaywallScreen() {
+export default function PaywallRoute() {
+  // Nothing is on sale in version 1, so the paywall never opens. See src/logic/plus.ts.
+  if (!PURCHASES_ENABLED) return <Redirect href="/" />;
+  return <PaywallScreen />;
+}
+
+function PaywallScreen() {
   const theme = useTheme();
   const premium = useDiary((state) => state.wallet.premium);
   const outfitIds = useDiary((state) => state.settings.outfitIds);

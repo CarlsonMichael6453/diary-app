@@ -135,6 +135,25 @@ The store's own review card can appear right after a page is saved on a writing 
 
 The last-asked time and the count are stored on the device, apart from the diary. The gap is 90 days and the cap is 3 asks. Those thresholds live next to `FEEDBACK_EMAIL` in [`src/config.ts`](src/config.ts).
 
+## Widgets
+
+The iPhone has six widgets, all following the book style and pal you're using:
+
+- **Write today** (small, medium, Lock Screen): today's prompt and a saying from your pal. Opens today's page.
+- **Mood check-in** (small, medium, Lock Screen): tap a face to log today's mood without opening the app. The app picks it up the next time it opens, and a new page for that day starts with it.
+- **Streak** (small, medium, and three Lock Screen sizes): days in a row with a page. The medium size shows each day's mood.
+- **Pal peek** (small, Lock Screen): your pal and one of their sayings.
+- **On this day** (small, medium, large, Lock Screen): a page from this date in past years. Its words and photo appear only when **Show page words and photos** is on in Settings, and Lock Screen widgets never show them.
+- **Today** (large): prompt, pal and the week in one.
+
+How it fits together:
+
+- `src/logic/widgetSnapshot.ts` builds a small snapshot of the diary for today and the next two days. `src/components/WidgetSync.tsx` sends it whenever the diary changes, through the local module in `modules/diary-widgets`, to an App Group the widgets can read.
+- The widgets themselves are SwiftUI in `targets/widgets`. `plugins/withDiaryWidgets.js` copies them into the iOS project on prebuild and adds the extension target, the App Group and the EAS signing details.
+- The pal pictures in `targets/widgets/WidgetAssets.xcassets` were rendered from the app's own pal drawings, in six moods each.
+- They need iOS 17 and a development, TestFlight or App Store build. They don't run in Expo Go or on the web. The **iPhone build** check on pull requests compiles the app and its widgets so mistakes show up before an EAS build.
+- Android widgets aren't built yet.
+
 ## Shipping to the App Store
 
 - `eas.json` has a `preview` profile (internal install) and a `production` profile that bumps the build number on the server. Build with `eas build --platform ios --profile production` and send it to TestFlight with `eas submit --platform ios`.

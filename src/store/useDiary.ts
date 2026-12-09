@@ -144,6 +144,8 @@ export function defaultSettings(): Settings {
     quietEnd: 7,
     lastSayingId: null,
     seenWelcome: false,
+    widgetShowWords: false,
+    checkInMoods: {},
     shakeToOpen: true,
     birthdayMonth: null,
     birthdayDay: null,

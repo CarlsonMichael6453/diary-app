@@ -206,6 +206,14 @@ export default function SettingsScreen() {
         )}
       </View>
 
+      {Platform.OS === 'ios' ? (
+        <>
+          <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Widgets</Text>
+          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>On this day shows only the date and mood until this is on. Lock Screen widgets never show words.</Text>
+          <ToggleRow label="Show page words and photos" value={Boolean(settings.widgetShowWords)} onChange={(widgetShowWords) => patchSettings({ widgetShowWords })} />
+        </>
+      ) : null}
+
       {PURCHASES_ENABLED ? (
         <>
           <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Diary Plus</Text>

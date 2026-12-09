@@ -114,6 +114,10 @@ export type Settings = {
   quietEnd: number;
   lastSayingId: string | null;
   seenWelcome: boolean;
+  /** Widgets may show words and a photo from past pages (On this day). Off by default. */
+  widgetShowWords: boolean;
+  /** Moods tapped on the Mood check-in widget, by date. The last month is kept. */
+  checkInMoods: Record<string, MoodId>;
   shakeToOpen: boolean;
   birthdayMonth: number | null;
   birthdayDay: number | null;

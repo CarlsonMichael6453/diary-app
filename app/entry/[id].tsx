@@ -48,6 +48,7 @@ import { ThemeOverride, useTheme } from '@/src/theme/BookTheme';
 import { resolveEntryLook, type ColorDesign } from '@/src/theme/designs';
 import { applyType, FONT_CHOICES, INK_SWATCHES, sanitizeInk } from '@/src/theme/fonts';
 import { THEMES, getTheme, type ThemeId } from '@/src/theme/themes';
+import { PURCHASES_ENABLED, showPlusItems } from '@/src/logic/plus';
 
 // The page itself shows where you are typing. A browser focus box around the
 // lines looks like a form field, so the writing inputs drop it on the web.
@@ -367,7 +368,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
   const review = useReviewMoment();
   const promptsOn = settings.writingPrompts !== false;
   const prompt = visiblePrompt(draft, promptsOn);
-  const listedPacks = PACKS.filter((pack) => packIsListed(pack, wallet.ownedPackIds, shopToday(settings.debugDate), birthdayFrom(settings.birthdayMonth, settings.birthdayDay)));
+  const listedPacks = PACKS.filter((pack) => packIsListed(pack, wallet.ownedPackIds, shopToday(settings.debugDate), birthdayFrom(settings.birthdayMonth, settings.birthdayDay)) && (!pack.premium || showPlusItems(wallet) || wallet.ownedPackIds.includes(pack.id)));
   const activePack = listedPacks.find((pack) => pack.id === packId) ?? listedPacks[0] ?? PACKS[0];
   const streak = writingStreak(streakDates(entries));
   const buddy = getBuddy(settings.buddyId);
@@ -809,9 +810,9 @@ function updateSticker(next: StickerPlacement) {
                 onReset={() => setDraft({ ...draft, fontId: undefined, inkColor: undefined })}
               />
               <HorizontalStrip contentContainerStyle={{ gap: 8 }}>
-                {THEMES.map((item) => (
+                {THEMES.filter((item) => !item.premium || showPlusItems(wallet) || draft.themeOverride === item.id).map((item) => (
                   <Pressable key={item.id} onPress={() => { if (item.premium && !wallet.premium) { router.push('/paywall' as Href); return; } setDraft({ ...draft, themeOverride: item.id }); }} style={{ padding: 10, borderRadius: 12, backgroundColor: item.colors.paper, borderWidth: draft.themeOverride === item.id ? 2 : 0, borderColor: item.colors.accent, opacity: item.premium && !wallet.premium ? 0.55 : 1 }}>
-                    <Text style={{ color: item.colors.paperInk, fontFamily: item.body }}>{item.emoji} {item.name}{item.premium ? ' · Plus' : ''}</Text>
+                    <Text style={{ color: item.colors.paperInk, fontFamily: item.body }}>{item.emoji} {item.name}{item.premium && PURCHASES_ENABLED ? ' · Plus' : ''}</Text>
                   </Pressable>
                 ))}
               </HorizontalStrip>
@@ -922,7 +923,7 @@ function updateSticker(next: StickerPlacement) {
             ))}
           </HorizontalStrip>
           <HorizontalStrip contentContainerStyle={{ gap: 8, paddingTop: 8 }}>
-            {stickersInPack(activePack.id).map((sticker) => {
+            {stickersInPack(activePack.id).filter((sticker) => sticker.unlock !== 'premium' || showPlusItems(wallet) || wallet.ownedStickerIds.includes(sticker.id)).map((sticker) => {
               const owned = canUseItem(sticker, { ownedIds: wallet.ownedStickerIds, premium: wallet.premium && !activePack.seasonal });
               const plusPack = Boolean(activePack.premium) && !wallet.premium;
               return (
@@ -933,7 +934,8 @@ function updateSticker(next: StickerPlacement) {
                   onPress={() => {
                     if (!owned) {
                       if (plusPack || sticker.unlock === 'premium' || sticker.rarity === 'legendary') {
-                        router.push('/paywall' as Href);
+                        if (PURCHASES_ENABLED) router.push('/paywall' as Href);
+                        else setToast('That one is still locked.');
                         return;
                       }
                       const result = buySticker(sticker.id);
@@ -968,7 +970,7 @@ function updateSticker(next: StickerPlacement) {
                   style={{ opacity: owned ? 1 : 0.45, alignItems: 'center', width: 74, touchAction: 'pan-x' } as object}
                 >
                   <StickerView stickerId={sticker.id} size={64} />
-                  <Text numberOfLines={1} style={{ color: theme.colors.inkSoft, fontSize: 10, fontFamily: theme.body }}>{owned ? sticker.name : plusPack || sticker.unlock !== 'coins' ? 'Plus' : `${sticker.price}🪙`}</Text>
+                  <Text numberOfLines={1} style={{ color: theme.colors.inkSoft, fontSize: 10, fontFamily: theme.body }}>{owned ? sticker.name : plusPack || sticker.unlock !== 'coins' ? (PURCHASES_ENABLED ? 'Plus' : 'Locked') : `${sticker.price}🪙`}</Text>
                 </Pressable>
               );
             })}

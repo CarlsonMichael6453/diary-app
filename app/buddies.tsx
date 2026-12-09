@@ -12,6 +12,7 @@ import { Button, CoinPill } from '@/src/components/ui';
 import { playBuddySound } from '@/src/services/sounds';
 import { useDiary } from '@/src/store/useDiary';
 import { useTheme } from '@/src/theme/BookTheme';
+import { showPlusItems } from '@/src/logic/plus';
 
 function outfitActionLabel(outfit: { unlock: string; price?: number }, usable: boolean, equipped: boolean): string | undefined {
   if (usable) return equipped ? 'Take off' : 'Wear';
@@ -67,7 +68,7 @@ export default function BuddiesScreen() {
           <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>An empty margin.</Text>
           <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 12, marginTop: 4 }}>Free</Text>
         </Pressable>
-        {BUDDIES.map((buddy) => {
+        {BUDDIES.filter((buddy) => !buddy.premium || showPlusItems(wallet) || buddy.id === settings.buddyId).map((buddy) => {
           const locked = buddy.premium && !wallet.premium;
           const selected = settings.buddyId === buddy.id;
           return (
@@ -114,7 +115,7 @@ export default function BuddiesScreen() {
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>Up to one item per spot. Games, streaks, and coins fill this out.</Text>
       {note ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body, marginBottom: 8 }}>{note}</Text> : null}
       <View style={{ gap: 8 }}>
-        {OUTFITS.map((outfit) => {
+        {OUTFITS.filter((outfit) => outfit.unlock !== 'premium' || showPlusItems(wallet) || settings.outfitIds.includes(outfit.id)).map((outfit) => {
           const equipped = settings.outfitIds.includes(outfit.id);
           const price = outfit.unlock === 'coins' ? `${outfit.price} coins` : outfit.unlock === 'premium' ? 'Diary Plus' : outfit.unlock === 'free' ? 'Free' : outfit.hint;
           return (

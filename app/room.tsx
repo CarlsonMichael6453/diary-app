@@ -18,6 +18,7 @@ import { buyGoods, buyTheme, defaultRoom, flipItem, moveItem, patchItem, placeIt
 import { RoomBackdrop, RoomSprite, RoomSwatch, spriteBox } from '@/src/room/art';
 import { Plushie } from '@/src/room/plush';
 import { uid } from '@/src/logic/id';
+import { showPlusItems } from '@/src/logic/plus';
 
 type Panel = 'room' | 'shop' | 'themes' | 'plush' | 'easel';
 
@@ -144,7 +145,7 @@ export default function PalRoomScreen() {
 
       {panel === 'shop' ? (
         <View style={{ gap: 8, marginTop: 8 }}>
-          {FURNITURE.map((goods) => {
+          {FURNITURE.filter((goods) => !goods.premium || showPlusItems(wallet) || room.ownedKinds.includes(goods.id)).map((goods) => {
             const owned = room.ownedKinds.includes(goods.id);
             return (
               <Pressable key={goods.id} accessibilityLabel={`${goods.name} preview`} onPress={() => { setNote(''); setPreviewId(goods.id); }} style={{ backgroundColor: theme.colors.card, borderRadius: 12, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -161,7 +162,7 @@ export default function PalRoomScreen() {
 
       {panel === 'themes' ? (
         <View style={{ gap: 8, marginTop: 8 }}>
-          {ROOM_THEMES.map((item) => (
+          {ROOM_THEMES.filter((item) => !item.premium || showPlusItems(wallet) || room.ownedThemes.includes(item.id)).map((item) => (
             <Pressable key={item.id} accessibilityLabel={`${item.name} preview`} onPress={() => { setNote(''); setPreviewId(item.id); }} style={{ backgroundColor: theme.colors.card, borderRadius: 14, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: room.themeId === item.id ? 3 : 0, borderColor: theme.colors.accent }}>
               <RoomSwatch theme={item} width={96} height={68} />
               <View style={{ flex: 1 }}>
@@ -175,7 +176,7 @@ export default function PalRoomScreen() {
 
       {panel === 'plush' ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          {PLUSHES.map((goods) => {
+          {PLUSHES.filter((goods) => !goods.premium || showPlusItems(wallet) || room.ownedKinds.includes(goods.id)).map((goods) => {
             const owned = room.ownedKinds.includes(goods.id);
             const buddy = BUDDIES.find((item) => `plush-${item.id}` === goods.id);
             return (

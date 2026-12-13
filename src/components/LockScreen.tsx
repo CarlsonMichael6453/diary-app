@@ -5,6 +5,7 @@ import { Animated, AppState, Platform, Pressable, StyleSheet, Text, useWindowDim
 import { isShake, isWiggle, type MotionSample } from '../logic/motion';
 import { BookCover } from './BookCover';
 import { biometricAvailable, unlockWithBiometric } from '../services/biometrics';
+import { setAmbienceBookOpen } from '../services/ambience';
 import { bookOpenStyle } from '../logic/bookOpen';
 import { playBookOpen, warmBookOpen } from '../services/sounds';
 import { describeWait } from '../logic/lockout';
@@ -119,6 +120,7 @@ export function LockOverlay() {
   const prompted = useRef(false);
 
   function shut() {
+    setAmbienceBookOpen(false);
     swing.setValue(0);
     setOpen(false);
     setUnlatched(false);
@@ -126,6 +128,7 @@ export function LockOverlay() {
   }
 
   function finishOpen() {
+    setAmbienceBookOpen(true);
     setOpen(true);
   }
 
@@ -231,6 +234,11 @@ export function LockOverlay() {
     }
     if (!settings.lockEnabled) openBook();
   }
+
+  useEffect(() => {
+    setAmbienceBookOpen(open);
+    return () => setAmbienceBookOpen(false);
+  }, [open]);
 
   if (open || path.includes('pal-fit')) return null;
 

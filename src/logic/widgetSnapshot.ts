@@ -67,7 +67,7 @@ export function buildWidgetSnapshot(input: {
   today: string;
 }): { snapshot: WidgetSnapshot; photos: WidgetPhoto[] } {
   const { settings, today } = input;
-  const showWords = Boolean(settings.widgetShowWords);
+  const showWords = settings.widgetShowWords === true;
   const checkIns = settings.checkInMoods ?? {};
   const pages = input.entries.filter((entry) => !entry.sample);
 

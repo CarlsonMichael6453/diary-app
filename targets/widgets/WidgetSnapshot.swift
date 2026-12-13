@@ -340,12 +340,12 @@ struct DiaryDay {
 
   /// Words from the past page, only when the person allowed them in Settings.
   var memoryWords: String? {
-    guard snapshot.showWords, let words = memory?.words, !words.isEmpty else { return nil }
+    guard snapshot.showWords, WidgetStore.load().showWords, let words = memory?.words, !words.isEmpty else { return nil }
     return words
   }
 
   var memoryPhoto: UIImage? {
-    guard snapshot.showWords, memory?.hasPhoto == true else { return nil }
+    guard snapshot.showWords, WidgetStore.load().showWords, memory?.hasPhoto == true else { return nil }
     return WidgetStore.memoryPhoto(on: key)
   }
 

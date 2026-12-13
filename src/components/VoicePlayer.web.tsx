@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { claimAudioUse, type AudioClaim } from '../services/audioMode';
 import { useVoiceUri } from '../services/voiceStorage';
 import { VoiceChip, VoiceMissing } from './VoiceChip';
 
@@ -12,6 +13,12 @@ export function VoicePlayer({ source }: { source: string }) {
 
 function StoredVoice({ uri }: { uri: string }) {
   const audio = useRef<HTMLAudioElement | null>(null);
+  const claim = useRef<AudioClaim | null>(null);
+  const starting = useRef(false);
+  const releaseVoice = (previous = claim.current) => {
+    if (claim.current === previous) claim.current = null;
+    if (previous) void previous.release();
+  };
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -24,12 +31,17 @@ function StoredVoice({ uri }: { uri: string }) {
     const onTime = () => setPosition(element.currentTime || 0);
     const onMeta = () => setDuration(Number.isFinite(element.duration) ? element.duration : 0);
     const onPlay = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
+    const onPause = () => {
+      setPlaying(false);
+      releaseVoice();
+    };
     const onEnd = () => {
+      releaseVoice();
       setPlaying(false);
       setPosition(0);
     };
     const onError = () => {
+      releaseVoice();
       setPlaying(false);
       setFailed(true);
     };
@@ -42,6 +54,7 @@ function StoredVoice({ uri }: { uri: string }) {
     element.addEventListener('error', onError);
     return () => {
       element.pause();
+      releaseVoice();
       element.removeEventListener('timeupdate', onTime);
       element.removeEventListener('loadedmetadata', onMeta);
       element.removeEventListener('durationchange', onMeta);
@@ -55,13 +68,29 @@ function StoredVoice({ uri }: { uri: string }) {
 
   function toggle() {
     const element = audio.current;
-    if (!element) return;
+    if (!element || starting.current) return;
     if (!element.paused) {
       element.pause();
       return;
     }
-    if (element.duration && element.currentTime >= element.duration - 0.05) element.currentTime = 0;
-    void element.play().catch(() => setFailed(true));
+    const owned = claimAudioUse('voice');
+    claim.current = owned;
+    if (!owned.isCurrent()) {
+      releaseVoice(owned);
+      return;
+    }
+    starting.current = true;
+    try {
+      if (element.duration && element.currentTime >= element.duration - 0.05) element.currentTime = 0;
+      void element.play().catch(() => {
+        releaseVoice(owned);
+        if (audio.current === element) setFailed(true);
+      }).finally(() => { starting.current = false; });
+    } catch {
+      releaseVoice(owned);
+      starting.current = false;
+      setFailed(true);
+    }
   }
 
   if (failed) return <VoiceMissing />;

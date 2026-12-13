@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { getBuddy } from '@/src/buddies/catalog';
+import { AmbienceSettings } from '@/src/components/AmbienceSettings';
 import { FontFields } from '@/src/components/FontFields';
 import { LibraryPanel } from '@/src/components/LibraryPanel';
 import { SeasonSettings } from '@/src/components/SeasonSettings';
@@ -178,6 +179,8 @@ export default function SettingsScreen() {
           })}
         </View>
       </View>
+
+      <AmbienceSettings />
 
       <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 26, marginTop: 18 }}>Lock</Text>
       <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, marginBottom: 8 }}>Your diary is stored privately on this device. A four-digit passcode. Face ID and fingerprint work in the phone app. On the web, the cover opens with the passcode, or with a tap if you have not set one.</Text>

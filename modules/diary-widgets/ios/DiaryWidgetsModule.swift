@@ -5,17 +5,35 @@ import WidgetKit
 /// Lets the app hand the widgets a fresh snapshot (src/services/widgetBridge.ts).
 /// Everything goes through the App Group named in Info.plist under DiaryAppGroup.
 public class DiaryWidgetsModule: Module {
+  private static let photos: WidgetPhotoStore? = {
+    guard let group = groupId(), let defaults = defaults(),
+      let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+    else { return nil }
+    return WidgetPhotoStore(defaults: defaults, folder: folder)
+  }()
+
   public func definition() -> ModuleDefinition {
     Name("DiaryWidgets")
 
     Function("isAvailable") { () -> Bool in
-      return DiaryWidgetsModule.defaults() != nil
+      return DiaryWidgetsModule.photos != nil
     }
 
+    // Keep old signatures so an older JS bundle does not crash after an upgrade.
     Function("setSnapshot") { (json: String) in
-      guard let defaults = DiaryWidgetsModule.defaults() else { return }
-      defaults.set(json, forKey: "snapshot")
-      WidgetCenter.shared.reloadAllTimelines()
+      _ = try DiaryWidgetsModule.publish(json)
+    }
+    AsyncFunction("setPhotos") { (json: String) in
+      guard let list = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [Any], list.isEmpty else { return }
+      defer { WidgetCenter.shared.reloadAllTimelines() }
+      try DiaryWidgetsModule.photos?.clearLegacyPhotos()
+    }
+
+    Function("setSnapshotWithRevision") { (json: String) -> String in
+      return try DiaryWidgetsModule.publish(json)
+    }
+    AsyncFunction("setPhotosWithRevision") { (json: String, revision: String) -> Bool in
+      return try DiaryWidgetsModule.savePhotos(json, revision: revision)
     }
 
     Function("takePendingMoods") { () -> String in
@@ -23,11 +41,6 @@ public class DiaryWidgetsModule: Module {
       let pending = defaults.string(forKey: "pendingMoods") ?? "[]"
       defaults.removeObject(forKey: "pendingMoods")
       return pending
-    }
-
-    AsyncFunction("setPhotos") { (json: String) in
-      DiaryWidgetsModule.savePhotos(json)
-      WidgetCenter.shared.reloadAllTimelines()
     }
   }
 
@@ -40,32 +53,48 @@ public class DiaryWidgetsModule: Module {
     return UserDefaults(suiteName: group)
   }
 
-  /// Small copies of On this day photos, named by the day they show. Older copies are removed.
-  static func savePhotos(_ json: String) {
-    guard
-      let group = groupId(),
-      let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
-    else { return }
-    let wanted = ((try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: String]]) ?? []
-    var keep = Set<String>()
+  private static func publish(_ json: String) throws -> String {
+    guard let photos = photos else { throw NSError(domain: "DiaryWidgets", code: 1) }
+    // Reload after failed deletion too: the denied snapshot was already saved.
+    defer { WidgetCenter.shared.reloadAllTimelines() }
+    return try photos.publish(json)
+  }
+
+  /// Render in private memory, then check permission and commit under the store's
+  /// lock. Revocation never waits for image decoding or resizing.
+  static func savePhotos(_ json: String, revision: String) throws -> Bool {
+    guard let photos = photos,
+      let wanted = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: String]]
+    else { return false }
+    if wanted.isEmpty {
+      let committed = try photos.commit([:], revision: revision)
+      if committed { WidgetCenter.shared.reloadAllTimelines() }
+      return committed
+    }
+    guard photos.canRender(revision: revision) else { return false }
+    var thumbnails: [String: Data] = [:]
+    var complete = true
     for item in wanted {
-      guard let date = item["date"], let uri = item["uri"] else { continue }
-      let name = "otd-\(date).jpg"
+      guard photos.canRender(revision: revision) else { return false }
+      guard let date = item["date"], WidgetPhotoStore.photoName(on: date) != nil, let uri = item["uri"] else {
+        complete = false
+        continue
+      }
       let path = URL(string: uri)?.path ?? uri
-      guard let image = UIImage(contentsOfFile: path), image.size.width > 0, image.size.height > 0 else { continue }
+      guard let image = UIImage(contentsOfFile: path), image.size.width > 0, image.size.height > 0 else {
+        complete = false
+        continue
+      }
       let scale = min(1, 480 / max(image.size.width, image.size.height))
       let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
       let thumbnail = UIGraphicsImageRenderer(size: size).image { _ in
         image.draw(in: CGRect(origin: .zero, size: size))
       }
-      if let data = thumbnail.jpegData(compressionQuality: 0.8) {
-        try? data.write(to: folder.appendingPathComponent(name), options: .atomic)
-        keep.insert(name)
-      }
+      if let data = thumbnail.jpegData(compressionQuality: 0.8) { thumbnails[date] = data }
+      else { complete = false }
     }
-    let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-    for file in files where file.hasPrefix("otd-") && !keep.contains(file) {
-      try? FileManager.default.removeItem(at: folder.appendingPathComponent(file))
-    }
+    let committed = try photos.commit(thumbnails, revision: revision)
+    if committed { WidgetCenter.shared.reloadAllTimelines() }
+    return committed && complete
   }
 }

@@ -38,6 +38,7 @@ export function AmbienceSettings() {
               accessibilityRole="radio"
               accessibilityLabel={`${item.name}. ${item.description}`}
               accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               onPress={() => patchSettings({ ambienceScene: item.id })}
               style={({ pressed }) => ({
                 flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12,
@@ -66,6 +67,7 @@ export function AmbienceSettings() {
               accessibilityRole="radio"
               accessibilityLabel={`${step.label} ambience`}
               accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               onPress={() => patchSettings({ ambienceVolume: step.value })}
               style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: selected ? theme.colors.accent : theme.colors.chip }}
             >

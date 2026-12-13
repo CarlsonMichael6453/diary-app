@@ -1,10 +1,6 @@
-/** Browsers have no audio session to configure; see audioMode.ts for the phone apps. */
-export type AudioUse = 'effects' | 'voice' | 'record';
+import { createAudioModeCoordinator } from '../logic/audioModeCoordinator';
+export type { AudioUse, AudioClaim } from '../logic/audioModeCoordinator';
 
-export function setAudioUse(_use: AudioUse): Promise<void> {
-  return Promise.resolve();
-}
-
-export function ensureEffectsMode(): Promise<void> {
-  return Promise.resolve();
-}
+/** No browser session to configure, but voice notes still suspend writing ambience. */
+const coordinator = createAudioModeCoordinator(async () => undefined);
+export const { setAudioUse, claimAudioUse, ensureEffectsMode, getAudioUse, subscribeAudioUse } = coordinator;

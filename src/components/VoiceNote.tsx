@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { RecordingPresets, requestRecordingPermissionsAsync, useAudioRecorder } from 'expo-audio';
 
-import { setAudioUse } from '../services/audioMode';
+import { stopRecordingWithClaim } from '../logic/audioModeCoordinator';
+import { claimAudioUse, type AudioClaim } from '../services/audioMode';
 import { saveVoiceNote } from '../services/voiceStorage';
 import { IconButton, MicIcon } from './IconButton';
 import { Button } from './ui';
@@ -13,55 +14,76 @@ export function VoiceNote({ value, onChange, compact = false }: { value: string 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const live = useRef(false);
+  const starting = useRef(false);
+  const mounted = useRef(true);
+  const claim = useRef<AudioClaim | null>(null);
+  const releaseRecording = async (previous = claim.current) => {
+    if (claim.current === previous) claim.current = null;
+    if (previous) await previous.release();
+  };
 
-  useEffect(
-    () => () => {
-      if (!live.current) return;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      const wasLive = live.current;
       live.current = false;
-      try {
-        void recorder.stop().catch(() => undefined);
-      } catch {
-        // The recorder may already be released with the screen.
-      }
-      void setAudioUse('effects');
-    },
-    [recorder],
-  );
+      const previous = claim.current;
+      claim.current = null;
+      // Keep the recording claim until the microphone has actually stopped.
+      if (wasLive) {
+        void stopRecordingWithClaim(() => recorder.stop(), previous).catch(() => undefined);
+      } else { void previous?.release(); }
+    };
+  }, [recorder]);
 
   async function start() {
+    if (starting.current || live.current || saving) return;
+    starting.current = true;
     setError('');
+    let owned: AudioClaim | null = null;
     try {
       const permission = await requestRecordingPermissionsAsync();
+      if (!mounted.current) return;
       if (!permission.granted) {
         setError('The microphone is off for this app. Turn it on in Settings to record.');
         return;
       }
-      await setAudioUse('record');
+      owned = claimAudioUse('record');
+      claim.current = owned;
+      if (!(await owned.ready) || !mounted.current || claim.current !== owned) throw new Error('Audio is unavailable.');
       await recorder.prepareToRecordAsync();
+      if (!mounted.current || claim.current !== owned || !owned.isCurrent()) {
+        await recorder.stop().catch(() => undefined);
+        throw new Error('Recording was cancelled.');
+      }
       recorder.record();
       live.current = true;
       setRecording(true);
     } catch {
-      void setAudioUse('effects');
-      setError('Recording did not start. Try again.');
+      await releaseRecording(owned);
+      if (mounted.current) setError('Recording did not start. Try again.');
+    } finally {
+      starting.current = false;
     }
   }
 
   async function stop() {
+    // The pending stop owns this claim, even if the component unmounts meanwhile.
+    const owned = claim.current;
+    claim.current = null;
     setRecording(false);
     live.current = false;
     setSaving(true);
     try {
-      await recorder.stop();
-      await setAudioUse('effects');
+      await stopRecordingWithClaim(() => recorder.stop(), owned);
       const uri = recorder.uri;
       if (!uri) throw new Error('The recorder returned no file.');
       onChange(await saveVoiceNote(uri));
     } catch {
-      void setAudioUse('effects');
-      setError('The voice note could not be saved. Try recording it again.');
+      if (mounted.current) setError('The voice note could not be saved. Try recording it again.');
     } finally {
-      setSaving(false);
+      if (mounted.current) setSaving(false);
     }
   }
 

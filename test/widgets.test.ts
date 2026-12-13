@@ -79,6 +79,27 @@ describe('widget snapshot', () => {
     assert.deepEqual(snapshot.pageIds, {});
   });
 
+  it('fails closed for missing or malformed sharing settings across all three days', () => {
+    const privateEntries = ['08', '09', '10'].map((day) => page(`2025-12-${day}`, {
+      title: 'Private title', body: 'Private body', photos: ['diary-photo://secret.jpg'],
+    }));
+    for (const flag of [undefined, null, false, 'false', 'true', 0, 1]) {
+      const { snapshot, photos } = buildWidgetSnapshot({
+        entries: privateEntries,
+        settings: settings({ widgetShowWords: flag as Settings['widgetShowWords'] }),
+        today: TODAY,
+      });
+      assert.equal(snapshot.showWords, false);
+      assert.deepEqual(photos, []);
+      for (const day of Object.values(snapshot.days)) {
+        assert.equal(day.onThisDay?.words, null);
+        assert.equal(day.onThisDay?.hasPhoto, false);
+      }
+      assert.ok(!JSON.stringify(snapshot).includes('Private'));
+      assert.ok(!JSON.stringify(snapshot).includes('secret.jpg'));
+    }
+  });
+
   it('covers today and the next two days, so widgets roll over at midnight', () => {
     const { snapshot } = buildWidgetSnapshot({ entries: [page(TODAY)], settings: settings(), today: TODAY });
     assert.deepEqual(Object.keys(snapshot.days).sort(), ['2026-12-08', '2026-12-09', '2026-12-10']);

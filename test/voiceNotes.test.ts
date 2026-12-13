@@ -124,7 +124,7 @@ describe('voice notes', () => {
     assert.match(mode, /record: \{ playsInSilentMode: true, allowsRecording: true/);
     assert.match(mode, /effects: \{ playsInSilentMode: false, allowsRecording: false/);
     const note = read('../src/components/VoiceNote.tsx');
-    assert.ok(note.indexOf("setAudioUse('record')") < note.indexOf('prepareToRecordAsync'), 'the session allows recording before the recorder prepares');
+    assert.ok(note.indexOf("claimAudioUse('record')") < note.indexOf('prepareToRecordAsync'), 'the session allows recording before the recorder prepares');
     assert.match(note, /onChange\(await saveVoiceNote\(uri\)\)/);
     assert.doesNotMatch(note, /onChange\(recorder\.uri\)/);
     assert.match(read('../src/components/LibraryPanel.tsx'), /packVoiceNotes\(packed\.snapshot\)/);

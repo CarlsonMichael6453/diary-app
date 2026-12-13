@@ -9,6 +9,7 @@ on:
     paths:
       - 'targets/**'
       - 'modules/**'
+      - 'test/native/**'
       - 'plugins/**'
       - 'app.json'
       - 'app.config.ts'
@@ -39,6 +40,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Test native widget photo privacy
+        run: |
+          swiftc modules/diary-widgets/ios/WidgetPhotoStore.swift test/native/WidgetPhotoStoreTests.swift -o "$RUNNER_TEMP/widget-photo-store-tests"
+          "$RUNNER_TEMP/widget-photo-store-tests"
       - name: Generate the iOS project
         run: npx expo prebuild --platform ios --no-install --clean
       - name: Show the Xcode version

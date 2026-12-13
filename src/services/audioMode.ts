@@ -1,4 +1,6 @@
 import { setAudioModeAsync } from 'expo-audio';
+import { createAudioModeCoordinator } from '../logic/audioModeCoordinator';
+export type { AudioUse, AudioClaim } from '../logic/audioModeCoordinator';
 
 /**
  * One owner for the phone's audio session, so sound effects, voice-note playback and
@@ -11,7 +13,6 @@ import { setAudioModeAsync } from 'expo-audio';
  * - `record`: recording a voice note. iOS refuses to record unless the session allows
  *   recording, and it rejects recording together with playsInSilentMode false.
  */
-export type AudioUse = 'effects' | 'voice' | 'record';
 
 const MODES = {
   effects: { playsInSilentMode: false, allowsRecording: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false },
@@ -19,20 +20,5 @@ const MODES = {
   record: { playsInSilentMode: true, allowsRecording: true, interruptionMode: 'doNotMix', shouldPlayInBackground: false },
 } as const;
 
-let current: AudioUse | null = null;
-let queue: Promise<void> = Promise.resolve();
-
-export function setAudioUse(use: AudioUse): Promise<void> {
-  if (current === use) return queue;
-  current = use;
-  queue = queue.then(() => setAudioModeAsync(MODES[use])).then(
-    () => undefined,
-    () => undefined,
-  );
-  return queue;
-}
-
-/** Sound effects set the session once; they never take it from a voice note or a recording. */
-export function ensureEffectsMode(): Promise<void> {
-  return current ? queue : setAudioUse('effects');
-}
+const coordinator = createAudioModeCoordinator((use) => setAudioModeAsync(MODES[use]));
+export const { setAudioUse, claimAudioUse, ensureEffectsMode, getAudioUse, subscribeAudioUse } = coordinator;

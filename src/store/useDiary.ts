@@ -130,6 +130,8 @@ export function defaultSettings(): Settings {
     pageSounds: true,
     bookOpenMusic: true,
     soundVolume: 0.7,
+    ambienceScene: 'rainy-window',
+    ambienceVolume: 0.35,
     lockOnOpen: true,
     books: [{ id: 'daily', title: 'Daily', themeId: 'cutesy' }],
     activeBookId: 'daily',

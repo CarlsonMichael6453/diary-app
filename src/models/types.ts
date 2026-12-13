@@ -100,6 +100,9 @@ export type Settings = {
   pageSounds: boolean;
   bookOpenMusic: boolean;
   soundVolume: number;
+  /** Ambience is started for the current session only; these remember its controls. */
+  ambienceScene: import('../logic/ambience').AmbienceId;
+  ambienceVolume: number;
   lockOnOpen: boolean;
   books: DiaryBook[];
   activeBookId: string;

@@ -14,7 +14,7 @@ export function PalMemory() {
   const palOn = settings.buddyId !== 'none' && settings.palNotifications !== false;
   if (!palMayRemember({ palOn, deepWriting: settings.deepWriting })) return null;
   const today = todayKey();
-  const book = entries.filter((entry) => entryBookId(entry) === settings.activeBookId);
+  const book = entries.filter((entry) => !entry.sample && entryBookId(entry) === settings.activeBookId);
   const recall = palRecall(book, today);
   if (!recall) return null;
   return (

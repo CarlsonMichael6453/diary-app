@@ -43,8 +43,10 @@ describe('drawing Scroll option wiring', () => {
     assert.ok((entry.match(/decorate \|\| drawScroll \? 'none' : 'auto'/g) ?? []).length >= 2);
   });
 
-  it('keeps pal-beside-buttons padding and the writing prompt size', () => {
-    assert.match(entry, /palBesideButtons \? 200/);
+  it('keeps a separate pal row above the writing prompt without shrinking the prompt', () => {
+    const row = entry.indexOf('{topPal ? pal : null}');
+    assert.ok(row > 0 && row < entry.indexOf('{prompt ? <Text'));
+    assert.match(entry, /const topPal = perch === 'tl' \|\| perch === 'tr' \|\| perch === 'banner';/);
     assert.match(entry, /fontFamily: theme\.script, fontSize: 22, marginTop: 8/);
     assert.match(entry, /minHeight: 220 \+ ruled/);
   });

@@ -65,11 +65,13 @@ describe('navigation polish', () => {
     assert.ok(feedback > settings.indexOf('Erase everything on this device'), 'feedback comes after the device section');
   });
 
-  it('drops the web focus outline on page title and body, and leaves room for a bottom-right pal', () => {
+  it('drops the web focus outline on page title and body, and places bottom pals below page actions', () => {
     const entry = read('../app/entry/[id].tsx');
     assert.match(entry, /const pageInputWeb = \(Platform\.OS === 'web' \? \{ outlineStyle: 'none', outlineWidth: 0 \} : \{\}\) as object;/);
     assert.equal((entry.match(/pageInputWeb/g) ?? []).length, 3);
-    assert.match(entry, /const palBesideButtons = Boolean\(buddy\) && !deep && perch === 'br';/);
-    assert.match(entry, /paddingRight: palBesideButtons \? 200 : padding\.paddingRight/);
+    const pal = entry.slice(entry.indexOf('const pal = buddy'), entry.indexOf('return (\n    <Screen nav='));
+    assert.match(pal, /<BuddyView[\s\S]*layout="row"/);
+    assert.doesNotMatch(pal, /position: 'absolute'/);
+    assert.match(entry, /paddingRight: padding\.paddingRight, paddingBottom: 16[\s\S]*\{topPal \? null : pal\}\s*<StickerLayer/);
   });
 });

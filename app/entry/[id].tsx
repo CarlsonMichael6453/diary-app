@@ -560,15 +560,36 @@ function updateSticker(next: StickerPlacement) {
   const selectedPhoto = draft.photoPlacements.find((item) => item.id === selectedId) ?? null;
   const selectedNote = draft.notes.find((item) => item.id === selectedId) ?? null;
   const selectedLayer = selectedId;
-  // A short page ends where the bottom-right pal and its speech bubble sit.
-  // Keep the page buttons on the left so the bubble never covers one.
-  const palBesideButtons = Boolean(buddy) && !deep && perch === 'br';
-  const padding = {
-    paddingTop: perch === 'tr' || perch === 'banner' ? 108 : 18,
-    paddingBottom: perch === 'br' || perch === 'bl' ? 130 : 24,
-    paddingLeft: perch === 'tl' ? 86 : 26,
-    paddingRight: 16,
-  };
+  const padding = { paddingTop: 18, paddingLeft: 26, paddingRight: 16 };
+  // Keep the speech bubble in the page flow, including when it wraps at larger font sizes.
+  const topPal = perch === 'tl' || perch === 'tr' || perch === 'banner';
+  const pal = buddy ? (
+    <FadeChrome
+      hidden={deep}
+      style={{
+        alignItems: perch === 'banner' ? 'center' : perch === 'tl' || perch === 'bl' ? 'flex-start' : 'flex-end',
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        zIndex: 180,
+      }}
+    >
+      <BuddyView
+        buddyId={buddy.id}
+        outfits={settings.outfitIds}
+        mood={draft.mood}
+        streak={streak}
+        writing={draft.body.trim().length > 0 || draft.title.trim().length > 0}
+        finished={draft.body.trim().length > 40 || celebrate}
+        entryCount={entries.length}
+        prompt={prompt ?? undefined}
+        celebrate={celebrate}
+        showLine
+        layout="row"
+        size={76}
+        taps
+      />
+    </FadeChrome>
+  ) : null;
 
   return (
     <Screen nav={false} scroll={false} padded={false} style={{ flex: 1, paddingTop: insets.top }}>
@@ -614,6 +635,7 @@ function updateSticker(next: StickerPlacement) {
         >
         <View onLayout={(event) => setPageSize({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}>
           <Paper style={{ flexGrow: 1, minHeight: pageMin }}>
+            {topPal ? pal : null}
             <View pointerEvents={decorate || drawScroll ? 'none' : 'auto'} style={[padding, { zIndex: 80, position: 'relative', paddingBottom: 0 }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Pressable accessibilityLabel="Previous page" onPress={() => turnPage(-1)}><Text style={{ color: theme.colors.paperInk, fontSize: 20 }}>‹</Text></Pressable>
@@ -681,7 +703,7 @@ function updateSticker(next: StickerPlacement) {
                 />
               </View>
             )}
-            <View ref={markSection} {...sectionTouchFor(!drawScroll)} pointerEvents={drawScroll ? 'none' : 'auto'} style={{ zIndex: 46, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: padding.paddingLeft, paddingRight: palBesideButtons ? 200 : padding.paddingRight, paddingBottom: 16 }}>
+            <View ref={markSection} {...sectionTouchFor(!drawScroll)} pointerEvents={drawScroll ? 'none' : 'auto'} style={{ zIndex: 46, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: padding.paddingLeft, paddingRight: padding.paddingRight, paddingBottom: 16 }}>
               <Pressable accessibilityLabel="Extend page" onPress={() => setDraft({ ...draft, extraLines: (draft.extraLines ?? 0) + 8 })} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: theme.colors.chip }}>
                 <Text style={{ color: theme.colors.chipInk, fontFamily: theme.body }}>Extend page</Text>
               </Pressable>
@@ -689,6 +711,7 @@ function updateSticker(next: StickerPlacement) {
                 <Text style={{ color: theme.colors.chipInk, fontFamily: theme.body }}>New page for today</Text>
               </Pressable>
             </View>
+            {topPal ? null : pal}
             <StickerLayer
               stickers={draft.stickers}
               width={pageSize.width}
@@ -714,38 +737,6 @@ function updateSticker(next: StickerPlacement) {
               onEditing={setEditing}
               decorate={decorate}
             />
-            {buddy ? (
-              <FadeChrome
-                hidden={deep}
-                style={[
-                  { zIndex: 180 },
-                  perch === 'tr'
-                    ? { position: 'absolute', top: 0, right: 4 }
-                    : perch === 'tl'
-                      ? { position: 'absolute', top: 64, left: 8 }
-                      : perch === 'bl'
-                        ? { position: 'absolute', bottom: 8, left: 8 }
-                        : perch === 'banner'
-                          ? { position: 'absolute', top: 4, left: 0, right: 0, alignItems: 'center' }
-                          : { position: 'absolute', bottom: 4, right: 4 },
-                ]}
-              >
-                <BuddyView
-                  buddyId={buddy.id}
-                  outfits={settings.outfitIds}
-                  mood={draft.mood}
-                  streak={streak}
-                  writing={draft.body.trim().length > 0 || draft.title.trim().length > 0}
-                  finished={draft.body.trim().length > 40 || celebrate}
-                  entryCount={entries.length}
-                  prompt={prompt ?? undefined}
-                  celebrate={celebrate}
-                  showLine
-                  size={118}
-                  taps
-                />
-              </FadeChrome>
-            ) : null}
             <DrawingSurface
               value={draft.drawing}
               active={drawingMode && !drawScroll}

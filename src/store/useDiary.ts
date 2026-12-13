@@ -114,8 +114,8 @@ function seedEntries(): DiaryEntry[] {
 
 export function defaultSettings(): Settings {
   return {
-    bookTitle: "Michael's Diary",
-    ownerName: 'Michael',
+    bookTitle: 'My Diary',
+    ownerName: '',
     themeId: 'cutesy',
     reminderEnabled: true,
     reminderHour: 20,

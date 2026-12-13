@@ -73,7 +73,7 @@ export default function DiaryHome() {
     <Screen nav={false}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 14 }}>Hello, {settings.ownerName}</Text>
+          <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body, fontSize: 14 }}>{settings.ownerName.trim() ? `Hello, ${settings.ownerName.trim()}` : 'Welcome'}</Text>
           <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 36 }}>{settings.bookTitle}</Text>
         </View>
         <CoinPill coins={coins} />
@@ -89,7 +89,7 @@ export default function DiaryHome() {
 
       {memories[0] ? (
         <Pressable onPress={() => router.push(`/entry/${memories[0].entry.id}` as Href)} style={{ marginTop: 12, backgroundColor: theme.colors.card, borderRadius: theme.radius, padding: 14 }}>
-          <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 22 }}>On this day</Text>
+          <Text style={{ color: theme.colors.ink, fontFamily: theme.display, fontSize: 22 }}>On this day{memories[0].entry.sample ? ' · Sample' : ''}</Text>
           <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{memories[0].yearsAgo === 1 ? 'A year ago' : `${memories[0].yearsAgo} years ago`} · {memories[0].entry.title || 'Untitled page'}</Text>
         </Pressable>
       ) : null}

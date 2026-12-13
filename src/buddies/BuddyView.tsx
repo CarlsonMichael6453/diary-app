@@ -868,8 +868,9 @@ export function BuddyView({
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', maxWidth: 240, overflow: 'visible' },
-  row: { flexDirection: 'row', alignItems: 'center', maxWidth: 360, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', gap: 8 },
   bubble: {
+    flexShrink: 1,
     borderWidth: 1,
     borderRadius: 16,
     paddingHorizontal: 10,

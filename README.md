@@ -1,6 +1,6 @@
 # Diary App
 
-A scrapbook diary for Michael that runs as a website and as an iOS and Android app from one Expo codebase. Pages stay on the device. Themes, stickers, a little pal, and three mini-games all live in the same book.
+A scrapbook diary from KoiFlame Studios LLC that runs as a website and as an iOS and Android app from one Expo codebase. Pages stay on the device. Themes, stickers, a little pal, and three mini-games all live in the same book.
 
 ## Run it on the web
 
@@ -182,6 +182,7 @@ for real-iPhone privacy, WidgetKit refresh, and audio verification.
 
 ## Shipping to the App Store
 
+- The iOS bundle identifier is `com.koiflame.diary`. The widget extension is `com.koiflame.diary.widgets`, and the app and widgets share the App Group `group.com.koiflame.diary`. The Android package name is `com.koiflame.diary`. `eas.json` does not set a separate identifier; EAS reads these from the Expo config.
 - `eas.json` has a `preview` profile (internal install) and a `production` profile that bumps the build number on the server. Build with `eas build --platform ios --profile production` and send it to TestFlight with `eas submit --platform ios`.
 - Every permission has its own explanation in `app.json`: microphone (voice notes), camera and photos (page photos), location only while in use (place and weather), and motion (shake to open). There is no background audio and no Always location.
 - The app is iPhone only for now (`supportsTablet: false`).

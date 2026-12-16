@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.diaryapp.michael",
+      "bundleIdentifier": "com.koiflame.diary",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock your diary with Face ID.",
         "NSPhotoLibraryUsageDescription": "Add photos you choose onto a diary page."
@@ -26,7 +26,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.diaryapp.michael"
+      "package": "com.koiflame.diary"
     },
     "web": {
       "bundler": "metro",

@@ -4,7 +4,7 @@ type ExpoJson = { expo: ExpoConfig };
 
 const app = require('./app.json') as ExpoJson;
 
-const appId = app.expo.ios?.bundleIdentifier ?? 'com.diaryapp.michael';
+const appId = app.expo.ios?.bundleIdentifier ?? 'com.koiflame.diary';
 /** Shared by the app and its widgets (plugins/withDiaryWidgets.js). */
 const appGroup = `group.${appId}`;
 const groups = { 'com.apple.security.application-groups': [appGroup] };

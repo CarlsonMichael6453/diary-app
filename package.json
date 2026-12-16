@@ -1,6 +1,7 @@
 {
   "name": "diary-app",
   "version": "1.0.0",
+  "author": "KoiFlame Studios LLC",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/bungee": "^0.4.1",

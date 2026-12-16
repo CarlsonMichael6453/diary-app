@@ -7,7 +7,8 @@ type PluginEntry = string | [string, Record<string, unknown>];
 type AppJson = {
   expo: {
     plugins: PluginEntry[];
-    ios: { supportsTablet?: boolean; config?: { usesNonExemptEncryption?: boolean } };
+    ios: { bundleIdentifier?: string; supportsTablet?: boolean; config?: { usesNonExemptEncryption?: boolean } };
+    android: { package?: string };
   };
 };
 
@@ -51,5 +52,10 @@ describe('App Store config', () => {
   it('is iPhone only and declares its encryption', () => {
     assert.equal(app.ios.supportsTablet, false);
     assert.equal(app.ios.config?.usesNonExemptEncryption, true);
+  });
+
+  it('uses the KoiFlame bundle identifier and Android package', () => {
+    assert.equal(app.ios.bundleIdentifier, 'com.koiflame.diary');
+    assert.equal(app.android.package, 'com.koiflame.diary');
   });
 });

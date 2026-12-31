@@ -103,6 +103,8 @@ export type Settings = {
   /** Ambience is started for the current session only; these remember its controls. */
   ambienceScene: import('../logic/ambience').AmbienceId;
   ambienceVolume: number;
+  musicTrack: import('../logic/writingMusic').WritingTrack;
+  musicVolume: number;
   lockOnOpen: boolean;
   books: DiaryBook[];
   activeBookId: string;

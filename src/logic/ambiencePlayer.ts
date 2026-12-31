@@ -1,21 +1,21 @@
 import type { AmbienceId } from './ambience';
 
 export type AmbiencePlayback = {
-  play(): void;
+  play(): void | Promise<void>;
   setVolume(value: number): void;
   dispose(): void;
 };
 export type AmbienceStatus = 'off' | 'loading' | 'playing' | 'paused' | 'error';
-type Request = { scene: AmbienceId; volume: number; play: boolean; requested: boolean };
+type Request<Id> = { scene: Id; volume: number; play: boolean; requested: boolean };
 
 /** One looping voice, with cancellation for late loads and scene changes. */
-export function createAmbiencePlayer(deps: {
-  load: (scene: AmbienceId) => Promise<AmbiencePlayback>;
+export function createAmbiencePlayer<Id extends string = AmbienceId>(deps: {
+  load: (scene: Id) => Promise<AmbiencePlayback>;
   status: (status: AmbienceStatus) => void;
 }) {
   let generation = 0;
   let active: AmbiencePlayback | null = null;
-  let desired: Request | null = null;
+  let desired: Request<Id> | null = null;
   let loading: Promise<void> | null = null;
 
   function dispose() {
@@ -28,7 +28,7 @@ export function createAmbiencePlayer(deps: {
     }
   }
 
-  function update(next: Request): Promise<void> {
+  function update(next: Request<Id>): Promise<void> {
     const sameScene = desired?.scene === next.scene;
     desired = next;
     if (!next.play) {
@@ -51,7 +51,7 @@ export function createAmbiencePlayer(deps: {
     dispose();
     const ticket = generation;
     deps.status('loading');
-    const task = deps.load(next.scene).then((player) => {
+    const task = deps.load(next.scene).then(async (player) => {
       if (ticket !== generation || !desired?.play) {
         player.dispose();
         return;
@@ -59,9 +59,12 @@ export function createAmbiencePlayer(deps: {
       active = player;
       try {
         player.setVolume(desired.volume);
-        player.play();
-        deps.status('playing');
+        const starting = player.play();
+        if (starting) await starting;
+        if (ticket === generation) deps.status('playing');
       } catch {
+        // A cancelled HTMLMediaElement.play() may reject after a new song starts.
+        if (ticket !== generation) return;
         dispose();
         deps.status('error');
       }

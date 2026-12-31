@@ -13,6 +13,7 @@ import { vaultStorage } from '../services/vault';
 import { canEquipOutfit, getOutfit } from '../buddies/catalog';
 import { addDays, todayKey } from '../logic/dates';
 import { uid } from '../logic/id';
+import { DEFAULT_MUSIC, DEFAULT_MUSIC_VOLUME } from '../logic/writingMusic';
 import { applyPackPurchase, rewardPoolFor } from '../logic/packs';
 import { mergeDiaryData } from '../logic/syncMerge';
 import { LOGIN_REWARDS, resolveReward, streakOutfitIds, writingBonus, type ResolvedReward } from '../logic/rewards';
@@ -132,6 +133,8 @@ export function defaultSettings(): Settings {
     soundVolume: 0.7,
     ambienceScene: 'rainy-window',
     ambienceVolume: 0.35,
+    musicTrack: DEFAULT_MUSIC,
+    musicVolume: DEFAULT_MUSIC_VOLUME,
     lockOnOpen: true,
     books: [{ id: 'daily', title: 'Daily', themeId: 'cutesy' }],
     activeBookId: 'daily',

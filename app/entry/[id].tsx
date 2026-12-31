@@ -9,6 +9,7 @@ import { getBuddy } from '@/src/buddies/catalog';
 import { DrawingSurface, DrawingToolbar, LegacyDrawing, PencilIcon } from '@/src/components/DrawingPad';
 import { VoicePlayer } from '@/src/components/VoicePlayer';
 import { EntryExtras, TagMenu } from '@/src/components/EntryExtras';
+import { hasPageDetails, pageDetailsChanged } from '@/src/logic/pageDetails';
 import { CloseIcon, DeviceLock, IconButton, PalIcon, PromptIcon, ShuffleIcon, StyleIcon } from '@/src/components/IconButton';
 import { VoiceNote } from '@/src/components/VoiceNote';
 import { HorizontalStrip } from '@/src/components/HorizontalStrip';
@@ -496,7 +497,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (draft: Draft) =>
   const content = latest.title.trim() || latest.body.trim() || latest.photos.length > 0 || latest.stickers.length > 0 || latest.photoPlacements.length > 0 || latest.notes.length > 0 || latest.photoOnly || latest.drawing || latest.voiceNote || latest.themeOverride || latest.design || latest.fontId || latest.inkColor || latest.prompt || latest.promptHidden || (latest.tags?.length ?? 0) > 0 || (latest.activities?.length ?? 0) > 0;
   const stored = useDiary.getState().entries.find((entry) => entry.id === latest.id);
   const lookChanged = Boolean(stored) && ((stored?.themeOverride ?? null) !== (latest.themeOverride ?? null) || JSON.stringify(stored?.design ?? null) !== JSON.stringify(latest.design ?? null) || (stored?.fontId ?? null) !== (latest.fontId ?? null) || (stored?.inkColor ?? null) !== (latest.inkColor ?? null));
-  return Boolean(content || lookChanged);
+  return Boolean(content || lookChanged || hasPageDetails(latest) || pageDetailsChanged(stored, latest));
 }
 
 function updateSticker(next: StickerPlacement) {
@@ -672,7 +673,7 @@ function updateSticker(next: StickerPlacement) {
                   <TagMenu tags={draft.tags} activities={draft.activities} onChange={(patch) => setDraft({ ...draft, ...patch })} />
                 </View>
                 <View ref={markSection} {...sectionTouchFor(!drawScroll)}>
-                  <EntryExtras isNew={!saved} draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
+                  <EntryExtras key={draft.id} isNew={!saved} draft={draft} onPlaceEditingChange={setEditing} onChange={(patch) => setDraft({ ...draft, ...patch })} />
                 </View>
               </FadeChrome>
               <LegacyDrawing value={draft.drawing} paper={theme.colors.paper} />

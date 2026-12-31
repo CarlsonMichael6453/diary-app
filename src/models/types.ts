@@ -109,6 +109,7 @@ export type Settings = {
   lastBackupAt: string | null;
   backupReminderDays: number;
   encryptAtRest: boolean;
+  /** Legacy preference keys now only expand the manual, offline page fields. */
   locationOnEntry: boolean;
   weatherOnEntry: boolean;
   healthCorrelation: boolean;

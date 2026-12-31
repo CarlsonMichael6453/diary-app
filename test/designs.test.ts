@@ -130,6 +130,21 @@ describe('color designer', () => {
     assert.equal(getTheme(restored.settings.themeId).id, 'ocean');
   });
 
+  it('restores existing diary metadata and preferences without recapture', () => {
+    const settings = { themeId: 'cutesy', activeBookId: 'daily', books: [], locationOnEntry: true, weatherOnEntry: true } as unknown as Settings;
+    const base: DiaryEntry = {
+      id: 'old-1', date: '2026-11-20', title: 'Fictional day', body: 'A synthetic test.',
+      mood: 'calm', photos: [], stickers: [], themeOverride: null, createdAt: 1, updatedAt: 1,
+      placeLabel: 'This place', weather: 'Rain 12°C',
+    };
+    const manual: DiaryEntry = { ...base, id: 'new-1', placeLabel: 'A café', weather: 'Sunny' };
+    const snapshot = JSON.parse(JSON.stringify({ settings, entries: [base, manual] }));
+    const restored = restoreSavedDesigns(snapshot.settings, snapshot.entries);
+    assert.equal(restored.settings.locationOnEntry, true);
+    assert.equal(restored.settings.weatherOnEntry, true);
+    assert.deepEqual(restored.entries.map(({ placeLabel, weather, body }) => ({ placeLabel, weather, body })), [base, manual].map(({ placeLabel, weather, body }) => ({ placeLabel, weather, body })));
+  });
+
   it('offers at least 15 fonts and lets a page override the book font', () => {
     assert.ok(FONT_CHOICES.length >= 15);
     assert.equal(new Set(FONT_CHOICES.map((font) => font.id)).size, FONT_CHOICES.length);

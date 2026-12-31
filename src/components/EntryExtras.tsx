@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { cleanTag, mergeTagCatalog, renameInList, renameTag, selectCreatedTag, tagSummary, toggleTag } from '../logic/tags';
 import { TEMPLATES } from '../logic/templates';
-import { capturePlace } from '../services/place';
+import { WEATHER_STICKERS, selectWeather } from '../logic/pageDetails';
 import { useDiary } from '../store/useDiary';
 import { holdPage } from '../logic/pageGesture';
 import { useTheme } from '../theme/BookTheme';
@@ -153,6 +153,7 @@ export function EntryExtras({
   draft,
   onChange,
   isNew,
+  onPlaceEditingChange,
 }: {
   draft: {
     title: string;
@@ -167,22 +168,17 @@ export function EntryExtras({
   };
   onChange: (patch: Partial<{ title: string; body: string; tags: string[]; activities: string[]; templateId: string | null; voiceNote: string | null; drawing: string | null; placeLabel: string | null; weather: string | null }>) => void;
   isNew: boolean;
+  onPlaceEditingChange?: (editing: boolean) => void;
 }) {
   const theme = useTheme();
-  const locationOn = useDiary((state) => state.settings.locationOnEntry);
-  const weatherOn = useDiary((state) => state.settings.weatherOnEntry);
-  useEffect(() => {
-    if (!isNew || (!locationOn && !weatherOn) || draft.placeLabel) return;
-    capturePlace().then((place) => {
-      if ('error' in place) return;
-      onChange({
-        placeLabel: place.label,
-        weather: weatherOn && place.summary ? `${place.summary}${place.temperatureC != null ? ` ${Math.round(place.temperatureC)}°C` : ''}` : draft.weather,
-      });
-    });
-    // Capture once for a new page when the toggles are on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNew, locationOn, weatherOn]);
+  // Keep the old preference keys so existing snapshots and backups remain compatible.
+  // They now control only whether the manual fields are expanded on a new page.
+  const showPlace = useDiary((state) => state.settings.locationOnEntry);
+  const showWeather = useDiary((state) => state.settings.weatherOnEntry);
+  const [placeOpen, setPlaceOpen] = useState(isNew && showPlace);
+  const [weatherOpen, setWeatherOpen] = useState(isNew && showWeather);
+  const weatherSticker = WEATHER_STICKERS.find((sticker) => sticker.label === draft.weather);
+  const chip = { maxWidth: '100%' as const, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' as const, borderRadius: 999, backgroundColor: theme.colors.chip };
 
   return (
     <View style={{ gap: 8, marginTop: 12 }}>
@@ -195,7 +191,48 @@ export function EntryExtras({
           ))}
         </View>
       ) : null}
-      {draft.placeLabel || draft.weather ? <Text style={{ color: theme.colors.inkSoft, fontFamily: theme.body }}>{[draft.placeLabel, draft.weather].filter(Boolean).join(' · ')}</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Place label" accessibilityState={{ expanded: placeOpen }} onPressIn={() => holdPage(true)} onPressOut={() => holdPage(false)} onPress={() => { if (placeOpen) onPlaceEditingChange?.(false); setPlaceOpen((open) => !open); }} style={chip}>
+          <Text style={{ color: theme.colors.chipInk, fontFamily: theme.body }}>{draft.placeLabel?.trim() ? `📍 ${draft.placeLabel}` : '📍 Add a place'} {placeOpen ? '▴' : '▾'}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Weather stickers" accessibilityState={{ expanded: weatherOpen }} onPressIn={() => holdPage(true)} onPressOut={() => holdPage(false)} onPress={() => setWeatherOpen((open) => !open)} style={chip}>
+          <Text style={{ color: theme.colors.chipInk, fontFamily: theme.body }}>{weatherSticker ? `${weatherSticker.icon} ${weatherSticker.label}` : draft.weather || '☀️ Add weather'} {weatherOpen ? '▴' : '▾'}</Text>
+        </Pressable>
+      </View>
+      {placeOpen ? (
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: theme.colors.paperSoft, fontFamily: theme.body }}>Give this moment a place. Only what you type is saved.</Text>
+          <TextInput
+            accessibilityLabel="Type a place label"
+            value={draft.placeLabel ?? ''}
+            onChangeText={(placeLabel) => onChange({ placeLabel: placeLabel || null })}
+            onFocus={() => onPlaceEditingChange?.(true)}
+            onBlur={() => onPlaceEditingChange?.(false)}
+            placeholder="A little café, home, the coast…"
+            placeholderTextColor={theme.colors.inkSoft}
+            returnKeyType="done"
+            maxLength={100}
+            style={{ backgroundColor: theme.colors.bg, color: theme.colors.ink, borderRadius: 10, minHeight: 44, padding: 10, fontFamily: theme.body }}
+          />
+          {draft.placeLabel ? <Pressable accessibilityRole="button" accessibilityLabel="Remove place label" onPressIn={() => holdPage(true)} onPressOut={() => holdPage(false)} onPress={() => onChange({ placeLabel: null })} style={{ ...chip, alignSelf: 'flex-start' }}><Text style={{ color: theme.colors.chipInk, fontFamily: theme.body }}>Remove place</Text></Pressable> : null}
+        </View>
+      ) : null}
+      {weatherOpen ? (
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: theme.colors.paperSoft, fontFamily: theme.body }}>Choose the sky for this page. No location or internet needed.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {WEATHER_STICKERS.map(({ label, icon }) => {
+              const selected = draft.weather === label;
+              return (
+                <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPressIn={() => holdPage(true)} onPressOut={() => holdPage(false)} onPress={() => onChange({ weather: selectWeather(draft.weather, label) })} style={{ ...chip, backgroundColor: selected ? theme.colors.accent : theme.colors.chip }}>
+                  <Text style={{ color: selected ? theme.colors.onAccent : theme.colors.chipInk, fontFamily: theme.body }}>{selected ? '✓ ' : ''}{icon} {label}</Text>
+                </Pressable>
+              );
+            })}
+            {draft.weather ? <Pressable accessibilityRole="button" accessibilityLabel="Remove weather" onPressIn={() => holdPage(true)} onPressOut={() => holdPage(false)} onPress={() => onChange({ weather: null })} style={chip}><Text style={{ color: theme.colors.chipInk, fontFamily: theme.body }}>Remove weather</Text></Pressable> : null}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { entriesToCsv, openSealedBackup, parseImport, sealBackup, weatherUrl } from '../src/logic/backup';
+import { entriesToCsv, openSealedBackup, parseImport, sealBackup } from '../src/logic/backup';
 import { BACKUP_ROUNDS, bytesToHex, decryptString, deriveBackupKey, derivePinHash, encryptString, LEGACY_BACKUP_ROUNDS, newSalt, randomKey, sameHex } from '../src/logic/crypto';
 import { healthMoodNotes } from '../src/logic/health';
 import { backupIsDue, memoriesOnThisDay } from '../src/logic/memories';
@@ -95,10 +95,7 @@ describe('library', () => {
     assert.ok(daylio.entries[0].tags?.includes('walk'));
   });
 
-  it('keeps weather requests free of diary text and rotates pal sayings', () => {
-    const url = weatherUrl(47.6, -122.3);
-    assert.match(url, /open-meteo\.com/);
-    assert.equal(url.includes('UNIQUE_TITLE_zz'), false);
+  it('rotates pal sayings', () => {
     assert.ok(SAYINGS.length >= 50);
     assert.ok(TEMPLATES.some((template) => template.id === 'gratitude'));
     let previous: string | null = null;

@@ -66,22 +66,6 @@ export function openSealedBackup(raw: string, passphrase: string): string {
   return decryptWithPassphrase(parsed.payload, parsed.salt, passphrase, rounds);
 }
 
-export function weatherUrl(latitude: number, longitude: number): string {
-  const lat = latitude.toFixed(4);
-  const lon = longitude.toFixed(4);
-  return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`;
-}
-
-export function weatherSummary(code: number): string {
-  if (code === 0) return 'Clear';
-  if (code < 4) return 'Cloudy';
-  if (code < 50) return 'Fog';
-  if (code < 70) return 'Rain';
-  if (code < 80) return 'Snow';
-  if (code < 100) return 'Showers';
-  return 'Weather';
-}
-
 type Imported = { date: string; title: string; body: string; mood?: string; tags?: string[]; bookId?: string };
 
 export function parseImport(text: string, filename = ''): { entries: Imported[]; source: string } {

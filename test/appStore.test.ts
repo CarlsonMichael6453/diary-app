@@ -8,7 +8,7 @@ type AppJson = {
   expo: {
     plugins: PluginEntry[];
     ios: { bundleIdentifier?: string; supportsTablet?: boolean; config?: { usesNonExemptEncryption?: boolean } };
-    android: { package?: string };
+    android: { package?: string; blockedPermissions?: string[] };
   };
 };
 
@@ -25,7 +25,6 @@ describe('App Store config', () => {
       ['expo-audio', 'microphonePermission'],
       ['expo-image-picker', 'photosPermission'],
       ['expo-image-picker', 'cameraPermission'],
-      ['expo-location', 'locationWhenInUsePermission'],
       ['expo-sensors', 'motionPermission'],
     ];
     for (const [plugin, key] of asks) {
@@ -37,12 +36,14 @@ describe('App Store config', () => {
 
   it('uses one microphone explanation for both plugins that set it', () => {
     assert.equal(options('expo-image-picker').microphonePermission, options('expo-audio').microphonePermission);
-    assert.equal(options('expo-location').motionUsagePermission, options('expo-sensors').motionPermission);
   });
 
-  it('asks for location only while the app is in use', () => {
-    assert.equal(options('expo-location').locationAlwaysPermission, false);
-    assert.equal(options('expo-location').locationAlwaysAndWhenInUsePermission, false);
+  it('does not install a location plugin or declare location permissions', () => {
+    assert.ok(!app.plugins.some((entry) => (Array.isArray(entry) ? entry[0] : entry) === 'expo-location'));
+    assert.doesNotMatch(JSON.stringify(app.ios), /NSLocation/);
+    for (const name of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION']) {
+      assert.ok(app.android.blockedPermissions?.includes(`android.permission.${name}`));
+    }
   });
 
   it('does not claim to play audio in the background', () => {

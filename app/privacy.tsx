@@ -20,7 +20,7 @@ export default function PrivacyScreen() {
         A backup file leaves the device only when you save or share it yourself. You can lock that file with a passphrase. If you turn on encryption at rest, the copy stored on the device is scrambled with a key kept in the secure store. On the website that key lives in local storage, which is less private than a phone’s secure enclave.
       </Text>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16, lineHeight: 24, marginTop: 12 }}>
-        Location and weather are off until you turn them on. If you do, only the coordinates go to Open-Meteo so it can name the sky. The words of the page do not go with them.
+        Place labels and weather stickers are optional and entered by you. This version does not request GPS access or send coordinates to a weather service. Labels and weather stay on the device with the rest of your page and are included if you share a diary backup. Previously saved places and weather remain on your pages.
       </Text>
       <Text style={{ color: theme.colors.ink, fontFamily: theme.body, fontSize: 16, lineHeight: 24, marginTop: 12 }}>
         Widgets and Apple Health or Health Connect run only in a development build. They read what you allow on the device. They do not upload the diary.

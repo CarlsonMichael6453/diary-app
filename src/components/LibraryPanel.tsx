@@ -147,8 +147,8 @@ export function LibraryPanel() {
       </View>
       <TextInput value={bookName} onChangeText={setBookName} placeholder="Travel, Secrets…" placeholderTextColor={theme.colors.inkSoft} style={{ backgroundColor: theme.colors.card, color: theme.colors.ink, borderRadius: 14, padding: 10, fontFamily: theme.body }} />
       <Button label="Add a book" tone="ghost" onPress={() => { if (bookName.trim()) { addBook(bookName.trim()); setBookName(''); } }} />
-      <ToggleRow label="Add the place to new pages" value={Boolean(settings.locationOnEntry)} onChange={(locationOnEntry) => patchSettings({ locationOnEntry })} />
-      <ToggleRow label="Add the weather to new pages" value={Boolean(settings.weatherOnEntry)} onChange={(weatherOnEntry) => patchSettings({ weatherOnEntry })} />
+      <ToggleRow label="Show place label on new pages" value={Boolean(settings.locationOnEntry)} onChange={(locationOnEntry) => patchSettings({ locationOnEntry })} />
+      <ToggleRow label="Show weather stickers on new pages" value={Boolean(settings.weatherOnEntry)} onChange={(weatherOnEntry) => patchSettings({ weatherOnEntry })} />
       <ToggleRow label="Compare with steps and sleep" value={Boolean(settings.healthCorrelation)} onChange={(healthCorrelation) => patchSettings({ healthCorrelation })} />
       <ToggleRow label="Pal reminders" value={Boolean(settings.palNotifications)} onChange={(palNotifications) => patchSettings({ palNotifications })} />
       {notice ? <Text style={{ color: theme.colors.ink, fontFamily: theme.body }}>{notice}</Text> : null}
